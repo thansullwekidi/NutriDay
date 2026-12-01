@@ -1,0 +1,8 @@
+data
+.env
+.env.local
+.env.*.local
+public/images
+tsconfig.tsbuildinfo
+src/lib/__tests__
+vitest.config.ts
