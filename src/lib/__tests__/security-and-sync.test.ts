@@ -19,6 +19,7 @@ import {
   revokeAllUserSessions,
   verifyPassword,
 } from "@/lib/auth";
+import { validateEmailDomain } from "@/lib/email";
 import {
   checkRateLimit,
   FORGOT_PW_MAX_REQUESTS,
@@ -215,5 +216,16 @@ describe("NutriDay Auth Security & Guest-to-Account Auto-Sync (PRD 3.1 & 3.2)", 
       .where(eq(dailyPlanItems.dailyPlanId, savedPlan.id));
     expect(savedItems.length).toBe(2);
     expect(Number(savedItems[0].proteinScale)).toBeCloseTo(1.25, 2);
+  });
+
+  it("rejects disposable and malformed email domains", async () => {
+    const disposable = await validateEmailDomain("fakeuser@mailinator.com");
+    expect(disposable.valid).toBe(false);
+
+    const malformed = await validateEmailDomain("not-an-email");
+    expect(malformed.valid).toBe(false);
+
+    const validGmail = await validateEmailDomain("realuser@gmail.com");
+    expect(validGmail.valid).toBe(true);
   });
 });
