@@ -70,6 +70,19 @@ export async function POST(req: Request) {
 
     clearRateLimit(rateKey);
 
+    // Enforce real email ownership: block login if email has not been verified yet
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        {
+          error:
+            "Email Anda belum diverifikasi. Silakan cek inbox/spam email Anda dan klik tautan verifikasi terlebih dahulu.",
+          code: "EMAIL_NOT_VERIFIED",
+          email: user.email,
+        },
+        { status: 403 }
+      );
+    }
+
     const syncResult = guestData
       ? await syncGuestDataToUser(user.id, guestData)
       : { syncedProfile: false, syncedPlan: false };

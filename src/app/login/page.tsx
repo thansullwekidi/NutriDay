@@ -13,15 +13,16 @@ import {
   Target,
   Utensils,
   Scale,
+  RefreshCw,
 } from "lucide-react";
 import { usePlannerStore } from "@/store/planner-store";
 
 const OAUTH_MESSAGES: Record<string, string> = {
   not_configured:
-    "Google OAuth belum dikonfigurasi di server lokal. Gunakan email & kata sandi.",
+    "Google OAuth belum dikonfigurasi di server. Gunakan email & kata sandi.",
   invalid_state: "Sesi login Google tidak valid. Silakan coba lagi.",
   email_unverified_conflict:
-    "Email ini sudah terdaftar. Masuk dengan kata sandi terlebih dahulu.",
+    "Email ini sudah terdaftar namun belum diverifikasi. Silakan klik tautan verifikasi di inbox email Anda terlebih dahulu.",
 };
 
 function GoogleIcon() {
@@ -61,11 +62,38 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(
     oauthError ? OAUTH_MESSAGES[oauthError] || "Login Google gagal." : null
   );
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  async function handleResendVerification(targetEmail: string) {
+    setResendLoading(true);
+    setResendFeedback(null);
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail }),
+      });
+      const json = await res.json();
+      setResendFeedback(
+        json.message ||
+          json.error ||
+          "Tautan verifikasi baru telah dikirim ke inbox email Anda."
+      );
+    } catch {
+      setResendFeedback("Koneksi gagal saat mengirim ulang verifikasi.");
+    } finally {
+      setResendLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setUnverifiedEmail(null);
+    setResendFeedback(null);
     setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
@@ -76,6 +104,9 @@ function LoginForm() {
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || "Email atau kata sandi tidak sesuai");
+        if (json.code === "EMAIL_NOT_VERIFIED" && json.email) {
+          setUnverifiedEmail(json.email);
+        }
         setLoading(false);
         return;
       }
@@ -158,8 +189,25 @@ function LoginForm() {
           </div>
 
           {error && (
-            <div className="mt-5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
-              {error}
+            <div className="mt-5 space-y-2.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
+              <p>{error}</p>
+              {unverifiedEmail && (
+                <button
+                  type="button"
+                  disabled={resendLoading}
+                  onClick={() => handleResendVerification(unverifiedEmail)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#B91C1C] px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${resendLoading ? "animate-spin" : ""}`} />
+                  {resendLoading ? "Mengirim ulang..." : "Kirim Ulang Email Verifikasi"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {resendFeedback && (
+            <div className="mt-4 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-medium text-[#1D4ED8]">
+              {resendFeedback}
             </div>
           )}
 

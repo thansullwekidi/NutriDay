@@ -3,7 +3,10 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import { users } from "@/db/schema";
-import { consumeVerificationToken } from "@/lib/auth";
+import {
+  consumeVerificationToken,
+  createSessionAndSetCookies,
+} from "@/lib/auth";
 
 const verifySchema = z.object({
   token: z.string().min(10, "Token verifikasi tidak valid"),
@@ -29,14 +32,33 @@ export async function POST(req: Request) {
     }
 
     const db = await ensureDbReady();
-    await db
+    const [verifiedUser] = await db
       .update(users)
       .set({ emailVerifiedAt: new Date(), updatedAt: new Date() })
-      .where(eq(users.id, result.userId));
+      .where(eq(users.id, result.userId))
+      .returning();
+
+    if (!verifiedUser) {
+      return NextResponse.json(
+        { error: "Akun tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    // Automatically sign the user in once their real email ownership is verified
+    await createSessionAndSetCookies(verifiedUser);
 
     return NextResponse.json({
       success: true,
-      message: "Email berhasil diverifikasi.",
+      message: "Email berhasil diverifikasi! Akun NutriDay Anda kini aktif.",
+      user: {
+        id: verifiedUser.id,
+        email: verifiedUser.email,
+        fullName: verifiedUser.fullName,
+        avatarUrl: verifiedUser.avatarUrl,
+        role: verifiedUser.role,
+        emailVerifiedAt: verifiedUser.emailVerifiedAt,
+      },
     });
   } catch (err) {
     console.error("[POST /api/auth/verify-email]", err);

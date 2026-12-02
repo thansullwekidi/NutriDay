@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,8 +12,9 @@ import {
   EyeOff,
   Leaf,
   Check,
+  RefreshCw,
+  MailCheck,
 } from "lucide-react";
-import { usePlannerStore } from "@/store/planner-store";
 
 function GoogleIcon() {
   return (
@@ -40,16 +40,18 @@ function GoogleIcon() {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const setUser = usePlannerStore((s) => s.setUser);
-
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
   const [devVerifyLink, setDevVerifyLink] = useState<string | null>(null);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState<string | null>(null);
 
   const hasMinLen = password.length >= 8;
   const hasLetter = /[A-Za-z]/.test(password);
@@ -58,6 +60,8 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setUnverifiedEmail(null);
+    setResendFeedback(null);
     setLoading(true);
 
     try {
@@ -70,22 +74,51 @@ export default function RegisterPage() {
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || "Registrasi gagal.");
+        if (json.code === "EMAIL_NOT_VERIFIED" && json.email) {
+          setUnverifiedEmail(json.email);
+        }
         setLoading(false);
         return;
       }
 
-      setUser(json.user);
-
+      setPendingVerificationEmail(json.email || email);
       if (json.devVerifyLink) {
         setDevVerifyLink(json.devVerifyLink);
-        setLoading(false);
-      } else {
-        router.push("/setup");
-        router.refresh();
       }
+      setLoading(false);
     } catch {
       setError("Koneksi gagal. Silakan coba lagi.");
       setLoading(false);
+    }
+  }
+
+  async function handleResend(targetEmail: string) {
+    setResendLoading(true);
+    setResendFeedback(null);
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setResendFeedback(json.error || "Gagal mengirim ulang tautan verifikasi.");
+      } else {
+        setResendFeedback(
+          json.message || "Tautan verifikasi baru telah dikirim ke inbox email Anda."
+        );
+        if (json.devVerifyLink) {
+          setDevVerifyLink(json.devVerifyLink);
+        }
+        setPendingVerificationEmail(targetEmail);
+        setError(null);
+        setUnverifiedEmail(null);
+      }
+    } catch {
+      setResendFeedback("Koneksi gagal saat mengirim ulang email.");
+    } finally {
+      setResendLoading(false);
     }
   }
 
@@ -107,14 +140,14 @@ export default function RegisterPage() {
               Tiga langkah cepat menuju target berat ideal.
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-white/80">
-              Gratis digunakan. Data Anda tersimpan aman dan terhitung otomatis
-              sesuai tubuh dan aktivitas Anda.
+              Gratis digunakan. Akun dilindungi verifikasi email asli atau Google
+              agar data kesehatan Anda tetap aman.
             </p>
           </div>
 
           <ol className="relative mt-8 space-y-3 text-xs">
             {[
-              { step: "1", title: "Buat akun pribadi dalam 30 detik" },
+              { step: "1", title: "Daftar & verifikasi email asli / Google" },
               { step: "2", title: "Atur target berat, mode diet & aktivitas" },
               { step: "3", title: "Catat makanan & pantau progres mingguan" },
             ].map((item) => (
@@ -133,47 +166,102 @@ export default function RegisterPage() {
 
         {/* Right Register Form */}
         <div className="p-7 sm:p-10 lg:col-span-7">
-          <div>
-            <h1 className="text-2xl font-bold text-[#111827]">
-              Buat Akun NutriDay
-            </h1>
-            <p className="mt-1 text-sm text-[#52606D]">
-              Isi data singkat di bawah ini untuk memulai.
-            </p>
-          </div>
-
-          {devVerifyLink ? (
-            <div className="mt-6 space-y-4">
-              <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-xs text-[#047857]">
-                <p className="flex items-center gap-1.5 font-bold">
-                  <CheckCircle2 className="h-4 w-4" /> Akun Anda berhasil dibuat!
-                </p>
-                <p className="mt-1.5">
-                  Tautan verifikasi email (berlaku 15 menit):
-                </p>
-                <a
-                  href={devVerifyLink}
-                  className="mt-1.5 block break-all font-mono text-[11px] underline"
-                >
-                  {devVerifyLink}
-                </a>
+          {pendingVerificationEmail ? (
+            <div className="space-y-5 py-2">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
+                <MailCheck className="h-6 w-6" />
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  router.push("/setup");
-                  router.refresh();
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0F5C43] to-[#10B981] py-3.5 text-sm font-semibold text-white shadow-sm"
-              >
-                Lanjut Atur Target Kalori <ArrowRight className="h-4 w-4" />
-              </button>
+
+              <div>
+                <h1 className="text-2xl font-bold text-[#111827]">
+                  Cek Inbox Email Anda
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-[#52606D]">
+                  Kami telah mengirim tautan verifikasi ke{" "}
+                  <strong className="text-[#111827]">{pendingVerificationEmail}</strong>.
+                  Klik tautan tersebut dalam waktu <strong>15 menit</strong> untuk
+                  mengaktifkan akun NutriDay Anda.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-xs leading-relaxed text-[#047857]">
+                <p className="flex items-center gap-1.5 font-bold">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" /> Wajib Verifikasi Email Asli
+                </p>
+                <p className="mt-1">
+                  Akun belum dapat digunakan untuk masuk sebelum Anda mengklik tautan
+                  verifikasi di inbox (cek juga folder <strong>Spam</strong> atau{" "}
+                  <strong>Promosi</strong> jika belum terlihat).
+                </p>
+              </div>
+
+              {devVerifyLink && (
+                <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E]">
+                  <p className="font-bold">Mode Dev Lokal — Tautan Verifikasi:</p>
+                  <a
+                    href={devVerifyLink}
+                    className="mt-1 block break-all font-mono text-[11px] underline"
+                  >
+                    {devVerifyLink}
+                  </a>
+                </div>
+              )}
+
+              {resendFeedback && (
+                <div className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-medium text-[#1D4ED8]">
+                  {resendFeedback}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={resendLoading}
+                  onClick={() => handleResend(pendingVerificationEmail)}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[#D4DDD6] bg-white py-3 text-sm font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-[#F8FAF8] disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-4 w-4 ${resendLoading ? "animate-spin" : ""}`} />
+                  {resendLoading ? "Mengirim..." : "Kirim Ulang Verifikasi"}
+                </button>
+                <Link
+                  href="/login"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0F5C43] to-[#10B981] py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+                >
+                  Ke Halaman Masuk <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
           ) : (
             <>
+              <div>
+                <h1 className="text-2xl font-bold text-[#111827]">
+                  Buat Akun NutriDay
+                </h1>
+                <p className="mt-1 text-sm text-[#52606D]">
+                  Gunakan akun Google atau email aktif yang bisa menerima verifikasi.
+                </p>
+              </div>
+
               {error && (
-                <div className="mt-5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
-                  {error}
+                <div className="mt-5 space-y-2.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#B91C1C]">
+                  <p>{error}</p>
+                  {unverifiedEmail && (
+                    <button
+                      type="button"
+                      disabled={resendLoading}
+                      onClick={() => handleResend(unverifiedEmail)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#B91C1C] px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${resendLoading ? "animate-spin" : ""}`} />
+                      {resendLoading ? "Mengirim ulang..." : "Kirim Ulang Email Verifikasi"}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {resendFeedback && !pendingVerificationEmail && (
+                <div className="mt-4 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-medium text-[#1D4ED8]">
+                  {resendFeedback}
                 </div>
               )}
 
@@ -198,7 +286,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
-                    Alamat Email
+                    Alamat Email Aktif
                   </label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
@@ -208,10 +296,13 @@ export default function RegisterPage() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nama@email.com"
+                      placeholder="nama@gmail.com"
                       className="w-full rounded-xl border border-[#D4DDD6] bg-[#F8FAF8] py-3 pl-10 pr-4 text-sm text-[#111827] transition focus:border-[#10B981] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/20"
                     />
                   </div>
+                  <p className="mt-1.5 text-[11px] text-[#64748B]">
+                    Tautan verifikasi akan dikirim ke inbox email asli Anda sebelum akun aktif.
+                  </p>
                 </div>
 
                 <div>
@@ -271,14 +362,14 @@ export default function RegisterPage() {
                   disabled={loading}
                   className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0F5C43] to-[#10B981] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
                 >
-                  {loading ? "Mendaftarkan..." : "Daftar & Mulai"}
+                  {loading ? "Mengirim Verifikasi..." : "Daftar & Kirim Verifikasi"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
 
               <div className="my-5 flex items-center gap-3 text-xs text-[#94A3B8]">
                 <span className="h-px flex-1 bg-[#E5EAE6]" />
-                atau daftar dengan
+                atau verifikasi instan dengan
                 <span className="h-px flex-1 bg-[#E5EAE6]" />
               </div>
 
@@ -287,7 +378,7 @@ export default function RegisterPage() {
                 className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#D4DDD6] bg-white py-3 text-sm font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-[#F8FAF8]"
               >
                 <GoogleIcon />
-                Daftar dengan Google
+                Daftar dengan Google (Langsung Terverifikasi)
               </a>
 
               <p className="mt-6 text-center text-sm text-[#52606D]">
