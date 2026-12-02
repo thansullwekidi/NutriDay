@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Save, Shield, CheckCircle2, AlertTriangle, Trophy, LogOut } from "lucide-react";
+import { Save, Shield, ShieldCheck, CheckCircle2, AlertTriangle, Trophy, LogOut } from "lucide-react";
 import { usePlannerStore } from "@/store/planner-store";
 import {
   ACTIVITY_FACTORS,
@@ -31,6 +31,7 @@ export default function ProfilePage() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [userRole, setUserRole] = useState<"user" | "admin">("user");
   const [gender, setGender] = useState<Gender>("male");
   const [age, setAge] = useState(26);
   const [weightKg, setWeightKg] = useState(68);
@@ -50,6 +51,7 @@ export default function ProfilePage() {
         if (json?.user) {
           setFullName(json.user.fullName || "");
           setEmail(json.user.email || "");
+          setUserRole(json.user.role === "admin" ? "admin" : "user");
         }
         if (json?.profile) {
           setGender(json.profile.gender);
@@ -193,6 +195,14 @@ export default function ProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {userRole === "admin" && (
+            <Link
+              href="/admin/meals"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B4633]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" /> Panel Admin
+            </Link>
+          )}
           <Link
             href="/profile/security"
             className="inline-flex items-center gap-2 rounded-xl border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-semibold text-[#18181B] hover:border-[#1B5E3F]"

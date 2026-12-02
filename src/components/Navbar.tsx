@@ -142,32 +142,48 @@ export function Navbar() {
           className="fixed bottom-0 inset-x-0 z-40 border-t border-[#E5EAE6] bg-white/95 backdrop-blur-md md:hidden"
           aria-label="Navigasi seluler"
         >
-          <div className="grid h-16 grid-cols-4">
-            {[
-              ...NAV_ITEMS,
+          {(() => {
+            const mobileItems = [
+              { href: "/planner", label: "Hari Ini", icon: CalendarDays },
+              { href: "/meals", label: "Makanan", icon: UtensilsCrossed },
+              { href: "/history", label: "Riwayat", icon: BarChart3 },
+              ...(user.role === "admin"
+                ? [{ href: "/admin/meals", label: "Admin", icon: ShieldCheck }]
+                : []),
               { href: "/profile", label: "Profil", icon: User },
-            ].map((item) => {
-              const Icon = item.icon;
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition ${
-                    active ? "text-[#0F5C43]" : "text-[#94A3B8]"
-                  }`}
-                >
-                  <span
-                    className={`rounded-lg p-1 ${active ? "bg-[#ECFDF5]" : ""}`}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={active ? 2.3 : 1.8} />
-                  </span>
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
+            ];
+            return (
+              <div
+                className={`grid h-16 ${
+                  mobileItems.length === 5 ? "grid-cols-5" : "grid-cols-4"
+                }`}
+              >
+                {mobileItems.map((item) => {
+                  const Icon = item.icon;
+                  const active =
+                    item.href === "/admin/meals"
+                      ? pathname.startsWith("/admin")
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex flex-col items-center justify-center gap-1 text-[10px] font-semibold transition ${
+                        active ? "text-[#0F5C43]" : "text-[#94A3B8]"
+                      }`}
+                    >
+                      <span
+                        className={`rounded-lg p-1 ${active ? "bg-[#ECFDF5]" : ""}`}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={active ? 2.3 : 1.8} />
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </nav>
       )}
     </>
