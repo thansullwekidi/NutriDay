@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { PwaRegistrar } from "@/components/PwaRegistrar";
 
 export const viewport: Viewport = {
   themeColor: [
@@ -65,6 +66,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col">
+        <PwaRegistrar />
         <Navbar />
         <main className="flex-1">{children}</main>
         <div

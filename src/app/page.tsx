@@ -13,6 +13,7 @@ import {
   HeartPulse,
 } from "lucide-react";
 import { getAuthUser } from "@/lib/auth";
+import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { MedicalDisclaimer } from "@/components/MedicalDisclaimer";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export default async function HomePage() {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-between">
       <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mb-6">
+          <InstallAppBanner />
+        </div>
         {/* Fresh Asymmetric Hero (Zero Food Photos — Crisp Visual UI Specimen) */}
         <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
