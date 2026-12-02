@@ -18,7 +18,7 @@ import {
 
 function GoogleIcon() {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
@@ -165,7 +165,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Right Register Form */}
-        <div className="p-7 sm:p-10 lg:col-span-7">
+        <div className="p-5 sm:p-10 lg:col-span-7">
           {pendingVerificationEmail ? (
             <div className="space-y-5 py-2">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#047857]">
@@ -360,7 +360,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0F5C43] to-[#10B981] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0F5C43] to-[#10B981] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
                 >
                   {loading ? "Mengirim Verifikasi..." : "Daftar & Kirim Verifikasi"}
                   <ArrowRight className="h-4 w-4" />
@@ -369,16 +369,16 @@ export default function RegisterPage() {
 
               <div className="my-5 flex items-center gap-3 text-xs text-[#94A3B8]">
                 <span className="h-px flex-1 bg-[#E5EAE6]" />
-                atau verifikasi instan dengan
+                <span className="shrink-0">atau daftar dengan</span>
                 <span className="h-px flex-1 bg-[#E5EAE6]" />
               </div>
 
               <a
                 href="/api/auth/oauth/google?next=/setup"
-                className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#D4DDD6] bg-white py-3 text-sm font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-[#F8FAF8]"
+                className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#D4DDD6] bg-white px-4 py-3 text-center text-sm font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-[#F8FAF8]"
               >
                 <GoogleIcon />
-                Daftar dengan Google (Langsung Terverifikasi)
+                <span className="leading-tight">Daftar dengan Google</span>
               </a>
 
               <p className="mt-6 text-center text-sm text-[#52606D]">
