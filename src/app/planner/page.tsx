@@ -40,6 +40,7 @@ import { NutritionPanel } from "@/components/planner/NutritionPanel";
 import { SwapModal } from "@/components/planner/SwapModal";
 import { CustomMealModal } from "@/components/planner/CustomMealModal";
 import { QuickGuideModal } from "@/components/planner/QuickGuideModal";
+import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { MedicalDisclaimer } from "@/components/MedicalDisclaimer";
 
 const ONBOARDING_DISMISSED_KEY = "nutriday_onboarding_done";
@@ -472,6 +473,9 @@ function PlannerWorkspace() {
             </button>
           </div>
         </div>
+
+        {/* Mobile PWA Install Hint (iOS Safari / Android Chrome only) */}
+        <InstallAppBanner />
 
         {/* Slim, Calm Goal Summary Strip */}
         <div

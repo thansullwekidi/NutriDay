@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { X, HelpCircle, CheckCircle2, Sparkles, Droplets, Scale } from "lucide-react";
+import { X, HelpCircle, CheckCircle2, Sparkles, Droplets, Scale, Smartphone, Share } from "lucide-react";
 
 interface QuickGuideModalProps {
   open: boolean;
@@ -102,6 +102,23 @@ export function QuickGuideModal({ open, onClose }: QuickGuideModalProps) {
               </dd>
             </div>
           </dl>
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-[#DCE5DE] bg-[#F8FAF8] p-3.5 text-xs text-[#52606D]">
+          <p className="flex items-center gap-1.5 font-bold text-[#111827]">
+            <Smartphone className="h-3.5 w-3.5 text-[#0F5C43]" />
+            Pasang NutriDay di Layar Utama HP
+          </p>
+          <p className="mt-1.5 leading-relaxed">
+            <strong>iPhone (wajib di Safari):</strong> ketuk ikon{" "}
+            <Share className="mx-0.5 inline h-3 w-3 text-[#0284C7]" />{" "}
+            <strong>Share</strong> di bawah layar → gulir ke bawah → pilih{" "}
+            <strong>Tambahkan ke Layar Utama</strong> → <strong>Tambah</strong>.
+          </p>
+          <p className="mt-1 leading-relaxed">
+            <strong>Android (Chrome):</strong> ketuk menu <strong>⋮</strong> kanan atas → pilih{" "}
+            <strong>Tambahkan ke layar utama / Install app</strong>.
+          </p>
         </div>
 
         <button
