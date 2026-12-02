@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
 import {
   dailyPlanItems,
@@ -13,6 +13,10 @@ import { getAuthUser } from "@/lib/auth";
 import { getHydratedMeals } from "@/lib/meals-repo";
 import { calculateMealNutrition } from "@/lib/nutrition";
 
+export function customOwnerTag(userId: string): string {
+  return `custom_owner:${userId}`;
+}
+
 export async function GET() {
   const user = await getAuthUser();
   if (!user) {
@@ -21,6 +25,8 @@ export async function GET() {
 
   try {
     const db = await ensureDbReady();
+    const ownerTag = customOwnerTag(user.id);
+
     const userPlans = await db
       .select({ id: dailyPlans.id })
       .from(dailyPlans)
@@ -28,26 +34,27 @@ export async function GET() {
       .orderBy(desc(dailyPlans.planDate))
       .limit(60);
 
-    if (userPlans.length === 0) {
-      return NextResponse.json({ meals: [] });
-    }
-
-    const planIds = userPlans.map((p) => p.id);
-    const planItems = await db
-      .select({ mealId: dailyPlanItems.mealId })
-      .from(dailyPlanItems)
-      .where(inArray(dailyPlanItems.dailyPlanId, planIds));
-
-    const uniqueIds = Array.from(new Set(planItems.map((i) => i.mealId)));
-    if (uniqueIds.length === 0) {
-      return NextResponse.json({ meals: [] });
+    let planMealIds: string[] = [];
+    if (userPlans.length > 0) {
+      const planItems = await db
+        .select({ mealId: dailyPlanItems.mealId })
+        .from(dailyPlanItems)
+        .where(inArray(dailyPlanItems.dailyPlanId, userPlans.map((p) => p.id)));
+      planMealIds = Array.from(new Set(planItems.map((i) => i.mealId)));
     }
 
     const privateMeals = await db
       .select({ id: meals.id })
       .from(meals)
-      .where(and(inArray(meals.id, uniqueIds), eq(meals.isPublished, false)))
-      .limit(20);
+      .where(
+        and(
+          eq(meals.isPublished, false),
+          planMealIds.length > 0
+            ? or(eq(meals.coachTip, ownerTag), inArray(meals.id, planMealIds))
+            : eq(meals.coachTip, ownerTag)
+        )
+      )
+      .limit(50);
 
     const privateIds = privateMeals.map((m) => m.id);
     if (privateIds.length === 0) {
@@ -62,6 +69,9 @@ export async function GET() {
     return NextResponse.json({
       meals: hydrated.map((m) => ({
         ...m,
+        coachTip: m.coachTip?.startsWith("custom_owner:")
+          ? "Menu custom buatan sendiri."
+          : m.coachTip,
         baseMacros: calculateMealNutrition(m.ingredients, 1, 1),
       })),
     });
@@ -127,7 +137,7 @@ export async function POST(req: Request) {
         instructionsJson: d.notes
           ? [d.notes]
           : ["Menu custom buatan sendiri sesuai selera dan bahan di rumah."],
-        coachTip: "Menu custom buatan sendiri.",
+        coachTip: customOwnerTag(user.id),
         imageUrl: null,
         // Keep custom user meals private so they never leak into other users' catalog
         isPublished: false,
@@ -202,6 +212,7 @@ export async function POST(req: Request) {
       {
         meal: {
           ...hydrated,
+          coachTip: "Menu custom buatan sendiri.",
           baseMacros: calculateMealNutrition(hydrated.ingredients, 1, 1),
         },
       },

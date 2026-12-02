@@ -146,7 +146,7 @@ export function NutritionPanel({
               cy="64"
               r={radius}
               fill="none"
-              stroke="#F1F5F9"
+              className="stroke-[#F1F5F9] dark:stroke-[#22342C]"
               strokeWidth="10"
             />
             <circle

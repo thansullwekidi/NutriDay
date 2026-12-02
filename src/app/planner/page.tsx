@@ -817,6 +817,9 @@ function PlannerWorkspace() {
             await addMealToSlot(existingMeal, targetSlot);
           }
         }}
+        onCustomMealChanged={() => {
+          void loadDay(planDate);
+        }}
         onClose={() => setCustomModal((prev) => ({ ...prev, open: false }))}
       />
 

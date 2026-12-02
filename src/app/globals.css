@@ -22,7 +22,7 @@ html.dark {
   --bg-surface: #121C18;
   --border-subtle: #203029;
   --text-primary: #F1F5F3;
-  --text-secondary: #9FB0A8;
+  --text-secondary: #A6B8B0;
   --accent-primary: #10B981;
 }
 
@@ -67,7 +67,7 @@ html.dark body {
 
 html.dark .card-fresh {
   background-color: #121C18;
-  border-color: #203029;
+  border-color: #22352D;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.35),
     0 10px 28px -8px rgba(0, 0, 0, 0.45);
@@ -91,21 +91,32 @@ html.dark .card-fresh-hover:hover {
     0 14px 32px -10px rgba(16, 185, 129, 0.16);
 }
 
-/* Comprehensive dark-mode surface harmonization for all subpages, modals & inputs */
+/* ============================================================================
+   Complete Dark Mode Surface, Gradient, Hover, Focus & Contrast Harmonization
+   ============================================================================ */
+
+/* Base white & paper surfaces */
 html.dark .bg-white,
 html.dark .bg-white\/95,
+html.dark .bg-white\/90,
 html.dark .bg-white\/85,
-html.dark .bg-white\/70 {
+html.dark .bg-white\/70,
+html.dark .bg-\[\#FFFDF8\] {
   background-color: #121C18 !important;
 }
 
+/* Secondary muted surfaces */
 html.dark .bg-\[\#F8F8F6\],
 html.dark .bg-\[\#F8FAF8\],
+html.dark .bg-\[\#F8FAF8\]\/60,
 html.dark .bg-\[\#F9FBFA\],
 html.dark .bg-\[\#FBFCFB\],
 html.dark .bg-\[\#F6FAF7\],
+html.dark .bg-\[\#F6F3EC\],
+html.dark .bg-\[\#F5F8F6\],
 html.dark .bg-\[\#F4F6F4\],
 html.dark .bg-\[\#F4F4F2\],
+html.dark .bg-\[\#F4F4F5\],
 html.dark .bg-\[\#F3F6F4\],
 html.dark .bg-\[\#F2F6F3\],
 html.dark .bg-\[\#F1F5F3\],
@@ -115,47 +126,126 @@ html.dark .bg-\[\#FAFAF8\] {
   background-color: #182520 !important;
 }
 
+/* Subtle gray chips & tracks */
 html.dark .bg-\[\#EFEFEA\],
+html.dark .bg-\[\#EFEAE0\],
 html.dark .bg-\[\#E9EFEA\],
+html.dark .bg-\[\#E7EFEA\],
+html.dark .bg-\[\#E5EAE6\],
+html.dark .bg-\[\#E6E6E2\],
+html.dark .bg-\[\#E2ECE6\],
+html.dark .bg-\[\#E2E8F0\],
+html.dark .bg-\[\#E2DACB\],
 html.dark .bg-\[\#EDEDEA\] {
-  background-color: #22332C !important;
+  background-color: #22342C !important;
 }
 
+/* Emerald / green tints */
 html.dark .bg-\[\#ECFDF5\],
+html.dark .bg-\[\#ECFDF5\]\/60,
 html.dark .bg-\[\#EDF5F0\],
 html.dark .bg-\[\#EDF5F0\]\/75,
 html.dark .bg-\[\#EDF5F0\]\/70,
-html.dark .bg-\[\#ECFDF5\]\/60,
-html.dark .bg-\[\#DCFCE7\] {
-  background-color: rgba(16, 185, 129, 0.15) !important;
+html.dark .bg-\[\#E4F2EB\],
+html.dark .bg-\[\#DCFCE7\],
+html.dark .bg-\[\#D1FAE5\] {
+  background-color: rgba(16, 185, 129, 0.16) !important;
 }
 
+/* Amber / orange tints */
 html.dark .bg-\[\#FFFBEB\],
 html.dark .bg-\[\#FFFBEB\]\/60,
-html.dark .bg-\[\#FEF3C7\] {
-  background-color: rgba(245, 158, 11, 0.15) !important;
+html.dark .bg-\[\#FEF3C7\],
+html.dark .bg-\[\#FFF7ED\] {
+  background-color: rgba(245, 158, 11, 0.16) !important;
 }
 
+/* Indigo / purple tints */
 html.dark .bg-\[\#EEF2FF\] {
-  background-color: rgba(99, 102, 241, 0.16) !important;
+  background-color: rgba(99, 102, 241, 0.18) !important;
 }
 
+html.dark .bg-\[\#F5F3FF\],
+html.dark .bg-\[\#F3E8FF\] {
+  background-color: rgba(139, 92, 246, 0.18) !important;
+}
+
+/* Red / rose tints */
 html.dark .bg-\[\#FFF1F2\],
 html.dark .bg-\[\#FEF2F2\],
-html.dark .bg-\[\#FEE2E2\] {
-  background-color: rgba(244, 63, 94, 0.16) !important;
+html.dark .bg-\[\#FEE2E2\],
+html.dark .bg-\[\#FAE9E7\],
+html.dark .bg-\[\#FAE9E7\]\/60 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
 }
 
-html.dark .bg-\[\#F5F3FF\] {
-  background-color: rgba(139, 92, 246, 0.16) !important;
-}
-
+/* Sky / teal / blue tints */
 html.dark .bg-\[\#F0F9FF\],
-html.dark .bg-\[\#F0FDFA\],
-html.dark .bg-\[\#FFF7ED\] {
-  background-color: #162428 !important;
+html.dark .bg-\[\#E0F2FE\],
+html.dark .bg-\[\#EFF6FF\],
+html.dark .bg-\[\#F0FDFA\] {
+  background-color: rgba(14, 165, 233, 0.16) !important;
 }
 
+html.dark .bg-\[\#BAE6FD\]\/70 {
+  background-color: rgba(56, 189, 248, 0.22) !important;
+}
+
+/* Light pastel gradients overridden cleanly in dark mode */
+html.dark .from-\[\#F0F9FF\] {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(14, 165, 233, 0.16),
+    rgba(2, 132, 199, 0.08)
+  ) !important;
+}
+
+html.dark .from-\[\#ECFDF5\]\/80 {
+  background-image: linear-gradient(
+    to bottom right,
+    rgba(16, 185, 129, 0.16),
+    rgba(15, 92, 67, 0.08)
+  ) !important;
+}
+
+/* Hover & Focus backgrounds (prevent blinding white flash on hover/focus!) */
+html.dark .hover\:bg-white:hover,
+html.dark .hover\:bg-white\/70:hover,
+html.dark .hover\:bg-\[\#F8FAF8\]:hover,
+html.dark .hover\:bg-\[\#F8FAF8\]\/60:hover,
+html.dark .hover\:bg-\[\#F5F8F6\]:hover,
+html.dark .hover\:bg-\[\#F4F4F5\]:hover,
+html.dark .hover\:bg-\[\#F1F5F9\]:hover,
+html.dark .hover\:bg-\[\#EFEAE0\]:hover,
+html.dark .hover\:bg-\[\#E7EFEA\]:hover,
+html.dark .hover\:bg-\[\#E5EAE6\]:hover,
+html.dark .hover\:bg-\[\#E2ECE6\]:hover {
+  background-color: #1F3029 !important;
+}
+
+html.dark .hover\:bg-\[\#ECFDF5\]:hover,
+html.dark .hover\:bg-\[\#EDF5F0\]:hover,
+html.dark .hover\:bg-\[\#D1FAE5\]:hover {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+html.dark .hover\:bg-\[\#E0F2FE\]:hover {
+  background-color: rgba(14, 165, 233, 0.25) !important;
+}
+
+html.dark .hover\:bg-\[\#FEF2F2\]:hover {
+  background-color: rgba(244, 63, 94, 0.25) !important;
+}
+
+html.dark .hover\:bg-\[\#FEF3C7\]:hover {
+  background-color: rgba(245, 158, 11, 0.25) !important;
+}
+
+html.dark .focus\:bg-white:focus {
+  background-color: #16231E !important;
+}
+
+/* Borders & Dividers */
 html.dark .border-\[\#E5EAE6\],
 html.dark .border-\[\#E5EAE6\]\/80,
 html.dark .border-\[\#E6E6E2\],
@@ -167,80 +257,156 @@ html.dark .border-\[\#DDE6DF\],
 html.dark .border-\[\#DDE7E0\],
 html.dark .border-\[\#D4D4D8\],
 html.dark .border-\[\#D4DDD6\],
+html.dark .border-\[\#D8CFC0\],
+html.dark .border-\[\#E2DACB\],
 html.dark .border-\[\#E2E8F0\],
 html.dark .border-\[\#E5E7EB\],
-html.dark .border-\[\#E0F2FE\] {
-  border-color: #24362E !important;
+html.dark .border-\[\#CBD5E1\] {
+  border-color: #253931 !important;
+}
+
+html.dark .border-\[\#A7F3D0\],
+html.dark .border-\[\#D1FAE5\],
+html.dark .border-\[\#95C9AE\] {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+html.dark .border-\[\#FDE68A\],
+html.dark .border-\[\#FEF3C7\] {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+html.dark .border-\[\#FECACA\],
+html.dark .border-\[\#E4A6A0\] {
+  border-color: rgba(244, 63, 94, 0.38) !important;
+}
+
+html.dark .border-\[\#E0F2FE\],
+html.dark .border-\[\#BFDBFE\],
+html.dark .border-\[\#BAE6FD\] {
+  border-color: rgba(56, 189, 248, 0.35) !important;
 }
 
 html.dark .divide-\[\#EFEFEA\] > :not(:last-child),
-html.dark .divide-\[\#F1F5F9\] > :not(:last-child) {
+html.dark .divide-\[\#F1F5F9\] > :not(:last-child),
+html.dark .divide-\[\#E5EAE6\] > :not(:last-child),
+html.dark .divide-\[\#E2DACB\] > :not(:last-child) {
   border-color: #203029 !important;
 }
 
+/* Primary & Secondary Ink Colors */
 html.dark .text-\[\#111827\],
 html.dark .text-\[\#18181B\],
+html.dark .text-\[\#1A1916\],
 html.dark .text-\[\#334155\],
 html.dark .text-\[\#3F3F46\] {
   color: #F1F5F3 !important;
 }
 
 html.dark .text-\[\#52606D\],
+html.dark .text-\[\#5C574E\],
 html.dark .text-\[\#62646A\],
 html.dark .text-\[\#64748B\],
 html.dark .text-\[\#71717A\],
 html.dark .text-\[\#52525B\],
-html.dark .text-\[\#475569\] {
-  color: #9FB0A8 !important;
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#8A8377\] {
+  color: #A6B8B0 !important;
 }
 
+/* Accent Text Colors (High WCAG Contrast on #121C18 dark background) */
 html.dark .text-\[\#0F5C43\],
 html.dark .text-\[\#1B5E3F\],
+html.dark .text-\[\#1C4B3A\],
+html.dark .text-\[\#1C6748\],
 html.dark .text-\[\#047857\],
+html.dark .text-\[\#059669\],
 html.dark .text-\[\#065F46\],
+html.dark .text-\[\#0F766E\],
 html.dark .text-\[\#15803D\],
 html.dark .text-\[\#166534\] {
   color: #34D399 !important;
 }
 
 html.dark .text-\[\#B45309\],
-html.dark .text-\[\#92400E\] {
+html.dark .text-\[\#92400E\],
+html.dark .text-\[\#D97706\],
+html.dark .text-\[\#BF5A36\] {
   color: #FBBF24 !important;
+}
+
+html.dark .text-\[\#C2410C\],
+html.dark .text-\[\#9A3412\],
+html.dark .text-\[\#EA580C\] {
+  color: #FDBA74 !important;
 }
 
 html.dark .text-\[\#6D28D9\] {
   color: #C4B5FD !important;
 }
 
-html.dark .text-\[\#4338CA\] {
+html.dark .text-\[\#4338CA\],
+html.dark .text-\[\#4F46E5\] {
   color: #A5B4FC !important;
 }
 
 html.dark .text-\[\#0C4A6E\],
-html.dark .text-\[\#0369A1\] {
+html.dark .text-\[\#0369A1\],
+html.dark .text-\[\#0284C7\],
+html.dark .text-\[\#1D4ED8\],
+html.dark .text-\[\#1E40AF\] {
   color: #7DD3FC !important;
 }
 
 html.dark .text-\[\#BE123C\],
+html.dark .text-\[\#E11D48\],
 html.dark .text-\[\#B91C1C\],
-html.dark .text-\[\#991B1B\] {
+html.dark .text-\[\#B1362D\],
+html.dark .text-\[\#991B1B\],
+html.dark .text-\[\#7B2822\],
+html.dark .text-\[\#DC2626\] {
   color: #FDA4AF !important;
 }
 
+html.dark .hover\:text-\[\#111827\]:hover {
+  color: #FFFFFF !important;
+}
+
+html.dark .hover\:text-\[\#0F5C43\]:hover {
+  color: #6EE7B7 !important;
+}
+
+html.dark .hover\:text-white:hover {
+  color: #FFFFFF !important;
+}
+
+/* Inputs, Selects, Options & Textareas */
 html.dark input,
 html.dark select,
 html.dark textarea {
-  background-color: #0F1815;
+  background-color: #0F1815 !important;
+  color: #F1F5F3 !important;
+  border-color: #2A3F36 !important;
+}
+
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  background-color: #14201C !important;
+  color: #F1F5F3 !important;
+}
+
+html.dark option {
+  background-color: #121C18;
   color: #F1F5F3;
-  border-color: #283C33;
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #6B7F76;
+  color: #70877D !important;
 }
 
-/* Keep solid green/brand gradient buttons & white text crisp in dark mode */
+/* Keep white text on solid dark/brand buttons & hero gradients crisp */
 html.dark .text-white {
   color: #FFFFFF !important;
 }
