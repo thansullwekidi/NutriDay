@@ -13,7 +13,7 @@ import { getAuthUser } from "@/lib/auth";
 import { getHydratedMeals } from "@/lib/meals-repo";
 import { calculateMealNutrition } from "@/lib/nutrition";
 
-export function customOwnerTag(userId: string): string {
+function customOwnerTag(userId: string): string {
   return `custom_owner:${userId}`;
 }
 
