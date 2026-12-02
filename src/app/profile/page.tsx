@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Save, Shield, CheckCircle2, AlertTriangle, Trophy } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Save, Shield, CheckCircle2, AlertTriangle, Trophy, LogOut } from "lucide-react";
 import { usePlannerStore } from "@/store/planner-store";
 import {
   ACTIVITY_FACTORS,
@@ -19,9 +20,12 @@ import {
 } from "@/lib/nutrition";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const setStoreProfile = usePlannerStore((s) => s.setProfile);
+  const setUser = usePlannerStore((s) => s.setUser);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -166,6 +170,18 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setUser(null);
+      router.push("/");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 pb-24 sm:px-6 md:pb-12">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -176,12 +192,23 @@ export default function ProfilePage() {
           <p className="mt-0.5 text-xs text-[#62646A]">{email}</p>
         </div>
 
-        <Link
-          href="/profile/security"
-          className="inline-flex items-center gap-2 rounded-xl border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-semibold text-[#18181B] hover:border-[#1B5E3F]"
-        >
-          <Shield className="h-3.5 w-3.5 text-[#1B5E3F]" /> Keamanan &amp; Sandi
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/profile/security"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-semibold text-[#18181B] hover:border-[#1B5E3F]"
+          >
+            <Shield className="h-3.5 w-3.5 text-[#1B5E3F]" /> Keamanan &amp; Sandi
+          </Link>
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2 text-xs font-semibold text-[#B91C1C] transition hover:opacity-90 disabled:opacity-60"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            {loggingOut ? "Keluar..." : "Keluar Akun"}
+          </button>
+        </div>
       </div>
 
       {loading ? (

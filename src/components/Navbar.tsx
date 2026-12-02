@@ -2,14 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   CalendarDays,
   UtensilsCrossed,
   BarChart3,
   User,
   ShieldCheck,
-  LogOut,
   Leaf,
 } from "lucide-react";
 import { usePlannerStore } from "@/store/planner-store";
@@ -23,7 +22,6 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const user = usePlannerStore((s) => s.user);
   const setUser = usePlannerStore((s) => s.setUser);
   const [checkedAuth, setCheckedAuth] = useState(false);
@@ -44,13 +42,6 @@ export function Navbar() {
       active = false;
     };
   }, [pathname, setUser]);
-
-  async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setUser(null);
-    router.push("/");
-    router.refresh();
-  }
 
   return (
     <>
@@ -116,25 +107,15 @@ export function Navbar() {
             {!checkedAuth ? (
               <div className="h-9 w-24 animate-pulse rounded-xl bg-[#E9EFEA]" />
             ) : user ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/profile"
-                  className="flex items-center gap-2 rounded-full border border-[#DDE6DF] bg-[#F6FAF7] py-1 pl-1.5 pr-3.5 text-xs font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-white"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981] to-[#0F5C43] text-[11px] font-bold text-white">
-                    {user.fullName.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="max-w-[105px] truncate">{user.fullName}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Keluar"
-                  className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </div>
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 rounded-full border border-[#DDE6DF] bg-[#F6FAF7] py-1 pl-1.5 pr-3.5 text-xs font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-white"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981] to-[#0F5C43] text-[11px] font-bold text-white">
+                  {user.fullName.charAt(0).toUpperCase()}
+                </span>
+                <span className="max-w-[105px] truncate">{user.fullName}</span>
+              </Link>
             ) : (
               <div className="flex items-center gap-2">
                 <Link
