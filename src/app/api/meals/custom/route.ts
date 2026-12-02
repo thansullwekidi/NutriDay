@@ -1,10 +1,78 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { ensureDbReady } from "@/db";
-import { ingredients, mealIngredients, meals } from "@/db/schema";
+import {
+  dailyPlanItems,
+  dailyPlans,
+  ingredients,
+  mealIngredients,
+  meals,
+} from "@/db/schema";
 import { getAuthUser } from "@/lib/auth";
 import { getHydratedMeals } from "@/lib/meals-repo";
 import { calculateMealNutrition } from "@/lib/nutrition";
+
+export async function GET() {
+  const user = await getAuthUser();
+  if (!user) {
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
+  }
+
+  try {
+    const db = await ensureDbReady();
+    const userPlans = await db
+      .select({ id: dailyPlans.id })
+      .from(dailyPlans)
+      .where(eq(dailyPlans.userId, user.id))
+      .orderBy(desc(dailyPlans.planDate))
+      .limit(60);
+
+    if (userPlans.length === 0) {
+      return NextResponse.json({ meals: [] });
+    }
+
+    const planIds = userPlans.map((p) => p.id);
+    const planItems = await db
+      .select({ mealId: dailyPlanItems.mealId })
+      .from(dailyPlanItems)
+      .where(inArray(dailyPlanItems.dailyPlanId, planIds));
+
+    const uniqueIds = Array.from(new Set(planItems.map((i) => i.mealId)));
+    if (uniqueIds.length === 0) {
+      return NextResponse.json({ meals: [] });
+    }
+
+    const privateMeals = await db
+      .select({ id: meals.id })
+      .from(meals)
+      .where(and(inArray(meals.id, uniqueIds), eq(meals.isPublished, false)))
+      .limit(20);
+
+    const privateIds = privateMeals.map((m) => m.id);
+    if (privateIds.length === 0) {
+      return NextResponse.json({ meals: [] });
+    }
+
+    const hydrated = await getHydratedMeals({
+      includeUnpublished: true,
+      mealIds: privateIds,
+    });
+
+    return NextResponse.json({
+      meals: hydrated.map((m) => ({
+        ...m,
+        baseMacros: calculateMealNutrition(m.ingredients, 1, 1),
+      })),
+    });
+  } catch (err) {
+    console.error("[GET /api/meals/custom]", err);
+    return NextResponse.json(
+      { error: "Gagal memuat riwayat makanan custom." },
+      { status: 500 }
+    );
+  }
+}
 
 const customMealSchema = z.object({
   title: z.string().trim().min(2, "Nama makanan minimal 2 karakter").max(160),

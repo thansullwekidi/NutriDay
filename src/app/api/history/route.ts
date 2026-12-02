@@ -33,7 +33,7 @@ export async function GET(req: Request) {
       return NextResponse.json({
         days,
         history: [],
-        summary: { avgKcalPct: 0, adherenceDays: 0, totalDays: 0 },
+        summary: { avgKcalPct: 0, adherenceDays: 0, totalDays: 0, streakDays: 0 },
       });
     }
 
@@ -107,6 +107,25 @@ export async function GET(req: Request) {
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .reverse();
 
+    // Compute consecutive daily active streak (ending today or yesterday in UTC+7/WIB tolerance)
+    const activeDates = new Set(history.map((h) => h.planDate));
+    const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const toIso = (d: Date) => d.toISOString().slice(0, 10);
+    const todayIso = toIso(nowWib);
+    const yesterdayIso = toIso(new Date(nowWib.getTime() - 24 * 60 * 60 * 1000));
+
+    let streakDays = 0;
+    let cursor = activeDates.has(todayIso)
+      ? new Date(nowWib.getTime())
+      : activeDates.has(yesterdayIso)
+      ? new Date(nowWib.getTime() - 24 * 60 * 60 * 1000)
+      : null;
+
+    while (cursor && activeDates.has(toIso(cursor))) {
+      streakDays++;
+      cursor = new Date(cursor.getTime() - 24 * 60 * 60 * 1000);
+    }
+
     const adherenceDays = history.filter((h) => h.zone === "green").length;
     const avgKcalPct =
       history.length > 0
@@ -120,6 +139,7 @@ export async function GET(req: Request) {
         avgKcalPct,
         adherenceDays,
         totalDays: history.length,
+        streakDays,
       },
     });
   } catch (err) {

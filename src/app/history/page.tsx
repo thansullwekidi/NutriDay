@@ -42,6 +42,7 @@ export default function HistoryPage() {
     avgKcalPct: 0,
     adherenceDays: 0,
     totalDays: 0,
+    streakDays: 0,
   });
   const [goalBanner, setGoalBanner] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -63,7 +64,12 @@ export default function HistoryPage() {
         if (json) {
           setHistory(json.history || []);
           setSummary(
-            json.summary || { avgKcalPct: 0, adherenceDays: 0, totalDays: 0 }
+            json.summary || {
+              avgKcalPct: 0,
+              adherenceDays: 0,
+              totalDays: 0,
+              streakDays: 0,
+            }
           );
         }
         if (me?.profile) {
@@ -100,9 +106,17 @@ export default function HistoryPage() {
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#111827]">
-              Riwayat &amp; Progres Anda
-            </h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-tight text-[#111827]">
+                Riwayat &amp; Progres Anda
+              </h1>
+              {summary.streakDays > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-3 py-1 text-xs font-bold text-[#C2410C]">
+                  <Flame className="h-3.5 w-3.5 text-[#F97316]" />
+                  {summary.streakDays} hari beruntun
+                </span>
+              )}
+            </div>
             <p className="mt-0.5 text-sm text-[#52606D]">
               Konsumsi harian dicatat real-time, berat badan cukup ditimbang 1× seminggu.
             </p>

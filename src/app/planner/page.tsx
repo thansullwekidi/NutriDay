@@ -18,6 +18,11 @@ import {
   TrendingUp,
   HeartPulse,
   Scale,
+  HelpCircle,
+  Copy,
+  Flame,
+  Check,
+  X,
 } from "lucide-react";
 import {
   calculateMealNutrition,
@@ -34,7 +39,10 @@ import { MealSlotCard } from "@/components/planner/MealSlotCard";
 import { NutritionPanel } from "@/components/planner/NutritionPanel";
 import { SwapModal } from "@/components/planner/SwapModal";
 import { CustomMealModal } from "@/components/planner/CustomMealModal";
+import { QuickGuideModal } from "@/components/planner/QuickGuideModal";
 import { MedicalDisclaimer } from "@/components/MedicalDisclaimer";
+
+const ONBOARDING_DISMISSED_KEY = "nutriday_onboarding_done";
 
 function shiftIsoDate(dateStr: string, deltaDays: number): string {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -48,7 +56,7 @@ function formatDateIndonesian(dateStr: string): string {
   return new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
     day: "numeric",
-    month: "long",
+    month: "short",
     timeZone: "UTC",
   }).format(dt);
 }
@@ -61,6 +69,14 @@ function getGreeting(): string {
   return "Selamat Malam";
 }
 
+function getCurrentMealSlot(includeSnack: boolean): SlotType {
+  const h = new Date().getHours();
+  if (h < 11) return "breakfast";
+  if (h < 15) return "lunch";
+  if (h < 18 && includeSnack) return "snack";
+  return "dinner";
+}
+
 const SLOT_THEME: Record<
   SlotType,
   {
@@ -68,7 +84,6 @@ const SLOT_THEME: Record<
     iconBg: string;
     iconText: string;
     accentBorder: string;
-    hint: string;
   }
 > = {
   breakfast: {
@@ -76,28 +91,24 @@ const SLOT_THEME: Record<
     iconBg: "bg-[#FFFBEB]",
     iconText: "text-[#D97706]",
     accentBorder: "border-l-[#F59E0B]",
-    hint: "Awali hari dengan energi & protein seimbang",
   },
   lunch: {
     icon: Utensils,
     iconBg: "bg-[#ECFDF5]",
     iconText: "text-[#059669]",
     accentBorder: "border-l-[#10B981]",
-    hint: "Porsi utama siang untuk menjaga fokus & tenaga",
   },
   dinner: {
     icon: Moon,
     iconBg: "bg-[#EEF2FF]",
     iconText: "text-[#4F46E5]",
     accentBorder: "border-l-[#6366F1]",
-    hint: "Pilihan makan malam nyaman sebelum istirahat",
   },
   snack: {
     icon: Coffee,
     iconBg: "bg-[#FFF1F2]",
     iconText: "text-[#E11D48]",
     accentBorder: "border-l-[#F43F5E]",
-    hint: "Camilan ringan pengisi energi di sela aktivitas",
   },
 };
 
@@ -166,7 +177,33 @@ function PlannerWorkspace() {
     swapItemId?: string;
   }>({ open: false, slotType: "breakfast" });
 
+  const [guideOpen, setGuideOpen] = useState(false);
   const [weighInDue, setWeighInDue] = useState(false);
+  const [streakDays, setStreakDays] = useState(0);
+  const [copying, setCopying] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(true);
+
+  useEffect(() => {
+    try {
+      const done = localStorage.getItem(ONBOARDING_DISMISSED_KEY);
+      setOnboardingDismissed(done === "1");
+    } catch {
+      setOnboardingDismissed(false);
+    }
+  }, []);
+
+  function dismissOnboarding() {
+    setOnboardingDismissed(true);
+    try {
+      localStorage.setItem(ONBOARDING_DISMISSED_KEY, "1");
+    } catch {}
+  }
+
+  function showNotice(msg: string) {
+    setNotice(msg);
+    setTimeout(() => setNotice((cur) => (cur === msg ? null : cur)), 3500);
+  }
 
   const loadDay = useCallback(
     async (targetDate: string) => {
@@ -201,15 +238,21 @@ function PlannerWorkspace() {
         };
         setProfile(activeProfile, false);
 
-        const [mealsRes, planRes, weightsRes] = await Promise.all([
+        const [mealsRes, planRes, weightsRes, historyRes] = await Promise.all([
           fetch("/api/meals", { cache: "no-store" }),
           fetch(`/api/plans/${targetDate}`, { cache: "no-store" }),
           fetch("/api/weights", { cache: "no-store" }),
+          fetch("/api/history?days=14", { cache: "no-store" }),
         ]);
 
         if (weightsRes.ok) {
           const wJson = await weightsRes.json();
           setWeighInDue(Boolean(wJson.summary?.isWeighInDue));
+        }
+
+        if (historyRes.ok) {
+          const hJson = await historyRes.json();
+          setStreakDays(Number(hJson.summary?.streakDays || 0));
         }
 
         if (mealsRes.ok) {
@@ -267,9 +310,33 @@ function PlannerWorkspace() {
           items: json.plan.items,
           waterMlConsumed: json.plan.waterMlConsumed ?? waterMlConsumed,
         });
+        showNotice("Menu 1 hari penuh sudah disiapkan sesuai target Anda.");
       }
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handleCopyYesterday() {
+    setCopying(true);
+    try {
+      const yesterday = shiftIsoDate(planDate, -1);
+      const res = await fetch(`/api/plans/${planDate}/copy`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceDate: yesterday }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showNotice(json.error || "Belum ada menu di hari kemarin.");
+        return;
+      }
+      await loadDay(planDate);
+      showNotice(json.message || "Menu dari kemarin berhasil disalin!");
+    } catch {
+      showNotice("Gagal menyalin menu kemarin.");
+    } finally {
+      setCopying(false);
     }
   }
 
@@ -330,111 +397,178 @@ function PlannerWorkspace() {
     ? ["breakfast", "lunch", "dinner", "snack"]
     : ["breakfast", "lunch", "dinner"];
 
+  const currentSlot = getCurrentMealSlot(profile.includeSnack);
   const activeModeStyle = MODE_THEME[profile.dietMode] ?? MODE_THEME.healthy;
   const ModeIcon = activeModeStyle.icon;
   const firstName = user?.fullName?.split(" ")[0] || "";
 
+  // First-time 3-step micro-checklist
+  const step1Done = items.length > 0;
+  const step2Done = consumedCount > 0;
+  const step3Done = waterMlConsumed > 0;
+  const allOnboardingDone = step1Done && step2Done && step3Done;
+  const showOnboardingCard = !onboardingDismissed && !allOnboardingDone && !isLoading;
+
+  useEffect(() => {
+    if (allOnboardingDone && !onboardingDismissed) {
+      dismissOnboarding();
+    }
+  }, [allOnboardingDone, onboardingDismissed]);
+
   return (
     <div className="flex min-h-[calc(100vh-4rem)] flex-col justify-between pb-28 lg:pb-0">
-      <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6">
-        {/* Top Greeting & Date Switcher */}
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+        {/* Clean Top Header */}
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold text-[#0F5C43]">
-              {getGreeting()}
-              {firstName ? `, ${firstName}` : ""} · {formatDateIndonesian(planDate)}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold text-[#0F5C43]">
+                {getGreeting()}
+                {firstName ? `, ${firstName}` : ""} · {formatDateIndonesian(planDate)}
+              </p>
+              {streakDays > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">
+                  <Flame className="h-3 w-3 text-[#F97316]" />
+                  {streakDays} hari
+                </span>
+              )}
+            </div>
             <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#111827]">
               Menu Hari Ini
             </h1>
           </div>
 
-          <div className="flex items-center self-start rounded-2xl border border-[#E5EAE6] bg-white px-1 py-1 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setPlanDate(shiftIsoDate(planDate, -1))}
-              aria-label="Hari sebelumnya"
-              className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#111827]"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="px-3 text-xs font-semibold tabular-nums text-[#111827]">
-              {planDate}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPlanDate(shiftIsoDate(planDate, 1))}
-              aria-label="Hari berikutnya"
-              className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#111827]"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Vibrant Goal Spotlight Banner (Adapts color to Bulking / Cutting / Healthy!) */}
-        <div
-          className={`mt-5 rounded-3xl bg-gradient-to-r ${activeModeStyle.bannerGradient} p-5 text-white shadow-md sm:p-6`}
-        >
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-xs">
-                <ModeIcon className="h-5 w-5 text-white" />
-              </span>
-              <div>
-                <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
-                  Mode {DIET_MODE_META[profile.dietMode].label}
-                </span>
-                <p className="mt-1.5 text-base font-bold sm:text-lg">
-                  {profile.dietMode === "healthy"
-                    ? `Jaga berat stabil di ${profile.weightKg} kg · Program ${calculation.estimatedWeeks} minggu`
-                    : calculation.goalReached
-                    ? `Target berat ${calculation.targetWeightKg} kg tercapai!`
-                    : `${profile.weightKg} kg → ${calculation.targetWeightKg} kg (${
-                        profile.dietMode === "cutting" ? "Turun" : "Naik"
-                      } ${Math.abs(calculation.weightDiffKg)} kg · Est. ± ${
-                        calculation.estimatedWeeks
-                      } minggu)`}
-                </p>
-                <p className="mt-0.5 text-xs text-white/85 tabular-nums">
-                  Energi tubuh (TDEE) {calculation.tdee.toLocaleString("id-ID")} kkal →
-                  Target harian{" "}
-                  <strong>{calculation.targetKcal.toLocaleString("id-ID")} kkal</strong>{" "}
-                  · Protein <strong>{calculation.targetProteinG}g</strong>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {weighInDue && (
-                <Link
-                  href="/history"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0F5C43] shadow-xs transition hover:bg-[#ECFDF5]"
-                >
-                  <Scale className="h-3.5 w-3.5" />
-                  Timbang Mingguan
-                </Link>
-              )}
-              <Link
-                href="/setup"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <div className="flex items-center rounded-2xl border border-[#E5EAE6] bg-white px-1 py-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setPlanDate(shiftIsoDate(planDate, -1))}
+                aria-label="Hari sebelumnya"
+                className="rounded-xl p-1.5 text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#111827]"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Ubah Target
-              </Link>
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="px-2.5 text-xs font-semibold tabular-nums text-[#111827]">
+                {planDate}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPlanDate(shiftIsoDate(planDate, 1))}
+                aria-label="Hari berikutnya"
+                className="rounded-xl p-1.5 text-[#64748B] transition hover:bg-[#F1F5F9] hover:text-[#111827]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              title="Panduan cara pakai"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-[#E5EAE6] bg-white px-3 py-2 text-xs font-semibold text-[#52606D] shadow-xs transition hover:border-[#10B981] hover:text-[#0F5C43]"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span>Panduan</span>
+            </button>
           </div>
         </div>
 
-        {/* Clean Action Toolbar */}
-        <div className="card-fresh mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
+        {/* Slim, Calm Goal Summary Strip */}
+        <div
+          className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r ${activeModeStyle.bannerGradient} px-4 py-3.5 text-white shadow-sm sm:px-5`}
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <ModeIcon className="h-4 w-4 text-white" />
+            </span>
+            <div className="text-xs sm:text-sm">
+              <p className="font-bold">
+                {DIET_MODE_META[profile.dietMode].label} ·{" "}
+                <span className="tabular-nums">
+                  {calculation.targetKcal.toLocaleString("id-ID")} kkal/hari
+                </span>
+              </p>
+              <p className="text-[11px] text-white/85 tabular-nums">
+                {profile.dietMode === "healthy"
+                  ? `Jaga berat stabil di ${profile.weightKg} kg`
+                  : calculation.goalReached
+                  ? `Target ${calculation.targetWeightKg} kg tercapai!`
+                  : `BB ${profile.weightKg} → ${calculation.targetWeightKg} kg · Est. ± ${calculation.estimatedWeeks} minggu`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {weighInDue && (
+              <Link
+                href="/history"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#0F5C43] shadow-xs transition hover:bg-[#ECFDF5]"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                Timbang
+              </Link>
+            )}
+            <Link
+              href="/setup"
+              className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Ubah
+            </Link>
+          </div>
+        </div>
+
+        {/* First-Time 3-Step Mini Checklist (Auto-hides once user gets started) */}
+        {showOnboardingCard && (
+          <div className="card-fresh relative mt-4 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/60 p-4">
+            <button
+              type="button"
+              onClick={dismissOnboarding}
+              aria-label="Tutup panduan awal"
+              className="absolute right-3 top-3 rounded-lg p-1 text-[#64748B] hover:bg-white/70"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+            <p className="text-xs font-bold text-[#0F5C43]">
+              Mulai Cepat (3 Langkah Ringan)
+            </p>
+            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[
+                { done: step1Done, text: "1. Tambah 1 makanan" },
+                { done: step2Done, text: "2. Centang 'Sudah Dimakan'" },
+                { done: step3Done, text: "3. Catat 1 gelas air" },
+              ].map((s) => (
+                <div
+                  key={s.text}
+                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
+                    s.done
+                      ? "bg-[#DCFCE7] text-[#15803D] line-through"
+                      : "bg-white/90 text-[#334155]"
+                  }`}
+                >
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                      s.done ? "bg-[#10B981] text-white" : "border border-[#CBD5E1]"
+                    }`}
+                  >
+                    {s.done && <Check className="h-2.5 w-2.5" />}
+                  </span>
+                  <span>{s.text}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Single Streamlined Quick-Action Row */}
+        <div className="card-fresh mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl p-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {(["cutting", "bulking", "healthy"] as DietMode[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => changeDietMode(mode)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   profile.dietMode === mode
                     ? MODE_THEME[mode].activePill
                     : "bg-[#F3F6F4] text-[#52606D] hover:bg-[#E7EFEA] hover:text-[#111827]"
@@ -445,23 +579,22 @@ function PlannerWorkspace() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() =>
-                setCustomModal({ open: true, slotType: "breakfast" })
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B4633]"
+              disabled={copying}
+              onClick={handleCopyYesterday}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5DE] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:text-[#0F5C43] disabled:opacity-60"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Makanan Sendiri
+              <Copy className="h-3.5 w-3.5" />
+              {copying ? "Menyalin..." : "Salin Kemarin"}
             </button>
 
             <button
               type="button"
               disabled={isGenerating}
               onClick={handleExplicitAutoFill}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5DE] bg-[#F6FAF7] px-3.5 py-2 text-xs font-semibold text-[#0F5C43] transition hover:bg-[#ECFDF5] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B4633] disabled:opacity-60"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {isGenerating ? "Mengisi..." : "Isi Otomatis"}
@@ -469,16 +602,22 @@ function PlannerWorkspace() {
           </div>
         </div>
 
+        {notice && (
+          <div className="mt-3 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-medium text-[#047857]">
+            {notice}
+          </div>
+        )}
+
         {/* Main 2-Column Workspace */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left: Color-Coded Meal Time Sections */}
-          <div className="space-y-4 lg:col-span-8">
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Left: Clean Meal Time Sections */}
+          <div className="space-y-3.5 lg:col-span-8">
             {isLoading ? (
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 {[1, 2, 3].map((k) => (
                   <div
                     key={k}
-                    className="h-32 animate-pulse rounded-3xl border border-[#E5EAE6] bg-white"
+                    className="h-28 animate-pulse rounded-3xl border border-[#E5EAE6] bg-white"
                   />
                 ))}
               </div>
@@ -487,6 +626,7 @@ function PlannerWorkspace() {
                 const slotItems = items.filter((it) => it.slotType === slot);
                 const theme = SLOT_THEME[slot];
                 const SlotIcon = theme.icon;
+                const isNow = slot === currentSlot;
                 const slotKcal = slotItems.reduce(
                   (sum, it) =>
                     sum +
@@ -501,31 +641,74 @@ function PlannerWorkspace() {
                 return (
                   <section
                     key={slot}
-                    className={`card-fresh rounded-3xl border-l-4 ${theme.accentBorder} p-5`}
+                    className={`card-fresh rounded-3xl border-l-4 ${theme.accentBorder} p-4 sm:p-5`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
                         <span
                           className={`flex h-9 w-9 items-center justify-center rounded-xl ${theme.iconBg} ${theme.iconText}`}
                         >
                           <SlotIcon className="h-4 w-4" />
                         </span>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h2 className="text-sm font-bold text-[#111827]">
-                              {SLOT_LABELS[slot]}
-                            </h2>
-                            {slotKcal > 0 && (
-                              <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#475569]">
-                                {slotKcal} kkal
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-[#64748B]">{theme.hint}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-sm font-bold text-[#111827]">
+                            {SLOT_LABELS[slot]}
+                          </h2>
+                          {isNow && (
+                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669]">
+                              Sekarang
+                            </span>
+                          )}
+                          {slotKcal > 0 && (
+                            <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#475569]">
+                              {slotKcal} kkal
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      {slotItems.length > 0 && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPickerState({
+                                open: true,
+                                mode: "add",
+                                slotType: slot,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:text-[#0F5C43]"
+                          >
+                            <BookOpen className="h-3.5 w-3.5" />
+                            Menu
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomModal({ open: true, slotType: slot })
+                            }
+                            className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${theme.iconBg} ${theme.iconText} hover:opacity-90`}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Cepat
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {slotItems.length === 0 ? (
+                      <div className="mt-3 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-dashed border-[#DCE3DD] bg-[#F9FBFA] px-3 py-4">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomModal({ open: true, slotType: slot })
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${theme.iconBg} ${theme.iconText} hover:opacity-90`}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Catat Cepat / Sendiri
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
@@ -535,33 +718,14 @@ function PlannerWorkspace() {
                               slotType: slot,
                             })
                           }
-                          className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:text-[#0F5C43]"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5DE] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:text-[#0F5C43]"
                         >
                           <BookOpen className="h-3.5 w-3.5" />
-                          Rekomendasi
+                          Pilih Rekomendasi
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCustomModal({ open: true, slotType: slot })
-                          }
-                          className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${theme.iconBg} ${theme.iconText} hover:opacity-90`}
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Tambah Sendiri
-                        </button>
-                      </div>
-                    </div>
-
-                    {slotItems.length === 0 ? (
-                      <div className="mt-3.5 rounded-2xl border border-dashed border-[#DCE3DD] bg-[#F9FBFA] px-4 py-5 text-center">
-                        <p className="text-xs text-[#64748B]">
-                          Belum ada makanan untuk {SLOT_LABELS[slot].toLowerCase()}.
-                          Pilih rekomendasi atau ketik makanan Anda sendiri.
-                        </p>
                       </div>
                     ) : (
-                      <div className="mt-4 space-y-3">
+                      <div className="mt-3.5 space-y-2.5">
                         {slotItems.map((item) => (
                           <MealSlotCard
                             key={item.id}
@@ -630,21 +794,30 @@ function PlannerWorkspace() {
         onClose={() => setPickerState((prev) => ({ ...prev, open: false }))}
       />
 
-      {/* Custom Food Builder Modal */}
+      {/* Quick / Custom Food Modal */}
       <CustomMealModal
         open={customModal.open}
         defaultSlot={customModal.slotType}
         defaultDietMode={profile.dietMode}
-        onCreated={async (newMeal) => {
-          setCatalog([newMeal, ...catalog]);
+        onCreated={async (newMeal, targetSlot) => {
           if (customModal.swapItemId) {
             swapMeal(customModal.swapItemId, newMeal);
           } else {
-            await addMealToSlot(newMeal, newMeal.slotType);
+            await addMealToSlot(newMeal, targetSlot);
+          }
+        }}
+        onReuseExisting={async (existingMeal, targetSlot) => {
+          if (customModal.swapItemId) {
+            swapMeal(customModal.swapItemId, existingMeal);
+          } else {
+            await addMealToSlot(existingMeal, targetSlot);
           }
         }}
         onClose={() => setCustomModal((prev) => ({ ...prev, open: false }))}
       />
+
+      {/* Plain-Indonesian Quick Guide & Glossary Modal */}
+      <QuickGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <MedicalDisclaimer />
     </div>

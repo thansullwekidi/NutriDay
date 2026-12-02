@@ -98,6 +98,18 @@ export function NutritionPanel({
   const kcalStatus = getProgressStatus(consumedTotals.kcal, calculation.targetKcal);
   const kcalStyle = ZONE_UI[kcalStatus.zone];
   const remainingKcal = Math.max(0, calculation.targetKcal - consumedTotals.kcal);
+  const overKcal = Math.max(0, consumedTotals.kcal - calculation.targetKcal);
+
+  const friendlyCalorieMessage =
+    consumedTotals.kcal === 0
+      ? "Centang makanan setelah makan untuk melihat progres."
+      : remainingKcal > 500
+      ? `Sisa ${remainingKcal.toLocaleString("id-ID")} kkal lagi — cukup untuk makan utama.`
+      : remainingKcal > 0
+      ? `Sisa ${remainingKcal.toLocaleString("id-ID")} kkal lagi — pas untuk porsi ringan.`
+      : overKcal <= Math.round(calculation.targetKcal * 0.1)
+      ? "Pas banget! Target kalori hari ini terpenuhi."
+      : `Lewat +${overKcal.toLocaleString("id-ID")} kkal hari ini — santai, besok diseimbangkan.`;
 
   // Donut Ring Geometry
   const radius = 52;
@@ -160,10 +172,8 @@ export function NutritionPanel({
           </div>
         </div>
 
-        <p className="mt-1 text-xs text-[#64748B] tabular-nums">
-          {consumedTotals.kcal >= calculation.targetKcal
-            ? "Target kalori harian telah terpenuhi"
-            : `Sisa ${remainingKcal.toLocaleString("id-ID")} kkal lagi hari ini`}
+        <p className="mt-1.5 max-w-[230px] text-center text-xs leading-relaxed text-[#52606D] tabular-nums">
+          {friendlyCalorieMessage}
         </p>
 
         {plannedTotals.kcal > 0 && (

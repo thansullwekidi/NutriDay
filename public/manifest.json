@@ -1,0 +1,31 @@
+{
+  "name": "NutriDay — Perencana Kalori & Menu Harian",
+  "short_name": "NutriDay",
+  "description": "Catat makan harian, kalori, air minum, dan progres berat badan dengan mudah.",
+  "start_url": "/planner",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7F5",
+  "theme_color": "#0F5C43",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

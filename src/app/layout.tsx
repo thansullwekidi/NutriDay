@@ -1,11 +1,31 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0F5C43" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1210" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: "NutriDay — Perencana Kalori & Menu Harian",
   description:
     "Hitung kebutuhan kalori harian, pilih mode Bulking, Cutting, atau Harian Sehat, dan atur makanan harian Anda sendiri.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "NutriDay",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 const THEME_INIT_SCRIPT = `
