@@ -5,6 +5,8 @@ import { ensureDbReady } from "@/db";
 import { meals } from "@/db/schema";
 import { getAuthUser } from "@/lib/auth";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const updateMealSchema = z.object({
   title: z.string().trim().min(3).max(200).optional(),
   prepTimeMin: z.number().int().min(1).max(240).optional(),
@@ -23,6 +25,9 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "ID menu tidak valid." }, { status: 400 });
+  }
   try {
     const body = await req.json();
     const parsed = updateMealSchema.safeParse(body);
@@ -58,6 +63,9 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "ID menu tidak valid." }, { status: 400 });
+  }
   try {
     const db = await ensureDbReady();
     await db.delete(meals).where(eq(meals.id, id));

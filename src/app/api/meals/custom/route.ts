@@ -61,7 +61,8 @@ export async function POST(req: Request) {
           : ["Menu custom buatan sendiri sesuai selera dan bahan di rumah."],
         coachTip: "Menu custom buatan sendiri.",
         imageUrl: null,
-        isPublished: true,
+        // Keep custom user meals private so they never leak into other users' catalog
+        isPublished: false,
       })
       .returning();
 

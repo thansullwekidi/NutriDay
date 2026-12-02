@@ -14,9 +14,14 @@ const PROTECTED_USER_PREFIXES = [
 ];
 const PROTECTED_ADMIN_PREFIXES = ["/admin"];
 
-function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || "nutriday-dev-jwt-secret-change-in-production-32chars-min";
+function getJwtSecret(): Uint8Array | null {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      return null;
+    }
+    return new TextEncoder().encode("nutriday-dev-jwt-secret-local-only-32chars-min");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -41,12 +46,15 @@ export async function middleware(request: NextRequest) {
   let hasValidAccess = false;
 
   if (accessToken) {
-    try {
-      const { payload } = await jwtVerify(accessToken, getJwtSecret());
-      hasValidAccess = true;
-      role = typeof payload.role === "string" ? payload.role : "user";
-    } catch {
-      hasValidAccess = false;
+    const jwtSecret = getJwtSecret();
+    if (jwtSecret) {
+      try {
+        const { payload } = await jwtVerify(accessToken, jwtSecret);
+        hasValidAccess = true;
+        role = typeof payload.role === "string" ? payload.role : "user";
+      } catch {
+        hasValidAccess = false;
+      }
     }
   }
 

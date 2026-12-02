@@ -87,13 +87,15 @@ export default function PrivacyPage() {
               4. Hak Pengguna &amp; Kontak
             </h2>
             <p>
-              Anda dapat memperbarui profil, mencabut sesi aktif, atau meminta penghapusan akun
-              kapan saja. Untuk pertanyaan terkait privasi, hubungi pengelola NutriDay melalui email{" "}
+              Anda dapat memperbarui profil, mencabut sesi aktif, atau menghapus akun secara
+              mandiri langsung melalui halaman <strong>Profil &amp; Keamanan</strong> di dalam
+              aplikasi NutriDay. Untuk pertanyaan terkait privasi, hubungi pengelola NutriDay
+              melalui{" "}
               <a
-                href="mailto:wadplplk@gmail.com"
+                href={`mailto:${process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@nutriday.id"}`}
                 className="font-semibold text-emerald-700 underline dark:text-emerald-400"
               >
-                wadplplk@gmail.com
+                {process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@nutriday.id"}
               </a>
               .
             </p>

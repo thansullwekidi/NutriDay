@@ -129,60 +129,67 @@ export async function runSeed(dbInstance?: AppDb, options?: { cleanCatalogAndPla
     }
   }
 
-  // 3. Seed demo admin & demo user (idempotent)
-  const adminEmail = "admin@nutriday.id";
-  const existingAdmin = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, adminEmail))
-    .limit(1);
+  // 3. Seed admin & demo accounts ONLY when explicit passwords are provided via env vars
+  // (Never store real credentials in source control)
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+  if (adminPassword) {
+    const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@nutriday.id").trim().toLowerCase();
+    const existingAdmin = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, adminEmail))
+      .limit(1);
 
-  if (existingAdmin.length === 0) {
-    const hash = await bcrypt.hash("AdminNutri123", 12);
-    await db.insert(users).values({
-      email: adminEmail,
-      passwordHash: hash,
-      fullName: "Admin NutriDay",
-      role: "admin",
-      emailVerifiedAt: new Date(),
-    });
+    if (existingAdmin.length === 0) {
+      const hash = await bcrypt.hash(adminPassword, 12);
+      await db.insert(users).values({
+        email: adminEmail,
+        passwordHash: hash,
+        fullName: "Admin NutriDay",
+        role: "admin",
+        emailVerifiedAt: new Date(),
+      });
+    }
   }
 
-  const demoEmail = "demo@nutriday.id";
-  const existingDemo = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, demoEmail))
-    .limit(1);
+  const demoPassword = process.env.SEED_DEMO_PASSWORD?.trim();
+  if (demoPassword) {
+    const demoEmail = (process.env.SEED_DEMO_EMAIL || "demo@nutriday.id").trim().toLowerCase();
+    const existingDemo = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, demoEmail))
+      .limit(1);
 
-  if (existingDemo.length === 0) {
-    const hash = await bcrypt.hash("NutriDay123", 12);
-    const [demoUser] = await db
-      .insert(users)
-      .values({
-        email: demoEmail,
-        passwordHash: hash,
-        fullName: "Raka Pratama",
-        role: "user",
-        emailVerifiedAt: new Date(),
-      })
-      .returning({ id: users.id });
+    if (existingDemo.length === 0) {
+      const hash = await bcrypt.hash(demoPassword, 12);
+      const [demoUser] = await db
+        .insert(users)
+        .values({
+          email: demoEmail,
+          passwordHash: hash,
+          fullName: "Raka Pratama",
+          role: "user",
+          emailVerifiedAt: new Date(),
+        })
+        .returning({ id: users.id });
 
-    await db.insert(userProfiles).values({
-      userId: demoUser.id,
-      gender: "male",
-      age: 27,
-      weightKg: "70.00",
-      heightCm: "174.00",
-      activityLevel: "moderate",
-      dietMode: "healthy",
-      targetKcal: 2561,
-      targetProteinG: 84,
-      targetCarbsG: 396,
-      targetFatG: 71,
-      includeSnack: true,
-      allergens: ["halal"],
-    });
+      await db.insert(userProfiles).values({
+        userId: demoUser.id,
+        gender: "male",
+        age: 27,
+        weightKg: "70.00",
+        heightCm: "174.00",
+        activityLevel: "moderate",
+        dietMode: "healthy",
+        targetKcal: 2561,
+        targetProteinG: 84,
+        targetCarbsG: 396,
+        targetFatG: 71,
+        includeSnack: true,
+        allergens: ["halal"],
+      });
+    }
   }
 
   return {

@@ -14,8 +14,13 @@ const REFRESH_TTL_SEC = 30 * 24 * 60 * 60; // 30 days
 const TOKEN_TTL_MS = 15 * 60 * 1000; // 15 minutes for email verify & password reset
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || "nutriday-dev-jwt-secret-change-in-production-32chars-min";
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET environment variable is required in production.");
+    }
+    return new TextEncoder().encode("nutriday-dev-jwt-secret-local-only-32chars-min");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -37,6 +42,7 @@ export async function verifyPassword(password: string, passwordHash: string): Pr
 
 export interface AccessTokenPayload {
   sub: string;
+  sid?: string;
   email: string;
   role: "user" | "admin";
   fullName: string;
@@ -44,6 +50,7 @@ export interface AccessTokenPayload {
 
 export async function signAccessToken(payload: AccessTokenPayload): Promise<string> {
   return new SignJWT({
+    sid: payload.sid,
     email: payload.email,
     role: payload.role,
     fullName: payload.fullName,
@@ -61,6 +68,7 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenPaylo
     if (!payload.sub || typeof payload.email !== "string") return null;
     return {
       sub: payload.sub,
+      sid: typeof payload.sid === "string" ? payload.sid : undefined,
       email: payload.email,
       role: payload.role === "admin" ? "admin" : "user",
       fullName: typeof payload.fullName === "string" ? payload.fullName : "",
@@ -104,16 +112,20 @@ export async function createSessionAndSetCookies(user: {
     // Non-request context (unit tests)
   }
 
-  await db.insert(sessions).values({
-    userId: user.id,
-    refreshTokenHash: refreshHash,
-    userAgent,
-    ipAddress,
-    expiresAt,
-  });
+  const [createdSession] = await db
+    .insert(sessions)
+    .values({
+      userId: user.id,
+      refreshTokenHash: refreshHash,
+      userAgent,
+      ipAddress,
+      expiresAt,
+    })
+    .returning({ id: sessions.id });
 
   const accessToken = await signAccessToken({
     sub: user.id,
+    sid: createdSession.id,
     email: user.email,
     role: user.role === "admin" ? "admin" : "user",
     fullName: user.fullName,
@@ -222,20 +234,40 @@ export async function getAuthUser(): Promise<AuthUser | null> {
   if (accessToken) {
     const payload = await verifyAccessToken(accessToken);
     if (payload) {
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, payload.sub))
-        .limit(1);
-      if (user) {
-        return {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          avatarUrl: user.avatarUrl,
-          role: user.role === "admin" ? "admin" : "user",
-          emailVerifiedAt: user.emailVerifiedAt,
-        };
+      // Enforce immediate session revocation even before the 15-min access JWT expires
+      let sessionActive = true;
+      if (payload.sid) {
+        const [activeSession] = await db
+          .select({ id: sessions.id })
+          .from(sessions)
+          .where(
+            and(
+              eq(sessions.id, payload.sid),
+              eq(sessions.userId, payload.sub),
+              isNull(sessions.revokedAt),
+              gt(sessions.expiresAt, new Date())
+            )
+          )
+          .limit(1);
+        sessionActive = Boolean(activeSession);
+      }
+
+      if (sessionActive) {
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, payload.sub))
+          .limit(1);
+        if (user) {
+          return {
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            avatarUrl: user.avatarUrl,
+            role: user.role === "admin" ? "admin" : "user",
+            emailVerifiedAt: user.emailVerifiedAt,
+          };
+        }
       }
     }
   }
