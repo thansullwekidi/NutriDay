@@ -189,26 +189,29 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 pb-24 sm:px-6 md:pb-12">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3.5">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
+          Profil &amp; Target Nutrisi
+        </h1>
+        <p className="mt-1 text-xs text-[#62646A]">
+          Atur data tubuh, target kalori harian, dan keamanan akun Anda.
+        </p>
+      </div>
+
+      {/* Compact Account Identity & Actions Card */}
+      <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-[#E6E6E2] bg-white p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 items-center gap-3.5">
           <UserAvatar
             name={fullName || email || "Pengguna"}
             avatarUrl={avatarUrl}
             size="lg"
-            className="ring-2 ring-[#DDE6DF] shadow-xs"
+            className="border border-[#D4DDD6]"
           />
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-[#18181B]">
-              Profil &amp; Target Nutrisi
-            </h1>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <p className="truncate text-xs text-[#62646A]">{email}</p>
-              {avatarUrl && avatarUrl.includes("googleusercontent.com") && (
-                <span className="inline-flex items-center rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#0F5C43]">
-                  Foto akun Google
-                </span>
-              )}
-            </div>
+            <p className="truncate text-base font-bold text-[#18181B]">
+              {fullName || "Pengguna NutriDay"}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-[#62646A]">{email}</p>
           </div>
         </div>
 
@@ -216,14 +219,14 @@ export default function ProfilePage() {
           {userRole === "admin" && (
             <Link
               href="/admin/meals"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B4633]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F5C43] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0B4633]"
             >
               <ShieldCheck className="h-3.5 w-3.5" /> Panel Admin
             </Link>
           )}
           <Link
             href="/profile/security"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-semibold text-[#18181B] hover:border-[#1B5E3F]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4D4D8] bg-white px-3.5 py-2 text-xs font-semibold text-[#18181B] hover:border-[#1B5E3F]"
           >
             <Shield className="h-3.5 w-3.5 text-[#1B5E3F]" /> Keamanan &amp; Sandi
           </Link>
@@ -231,7 +234,7 @@ export default function ProfilePage() {
             type="button"
             disabled={loggingOut}
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2 text-xs font-semibold text-[#B91C1C] transition hover:opacity-90 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs font-semibold text-[#B91C1C] transition hover:opacity-90 disabled:opacity-60"
           >
             <LogOut className="h-3.5 w-3.5" />
             {loggingOut ? "Keluar..." : "Keluar Akun"}

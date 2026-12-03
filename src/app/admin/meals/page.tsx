@@ -805,7 +805,7 @@ export default function AdminControlCenterPage() {
                           name={u.fullName}
                           avatarUrl={u.avatarUrl}
                           size="md"
-                          className="mt-0.5 ring-1 ring-[#DDE6DF]"
+                          className="mt-0.5 border border-[#D4DDD6]"
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
