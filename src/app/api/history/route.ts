@@ -48,7 +48,13 @@ export async function GET(req: Request) {
       return NextResponse.json({
         days,
         history: [],
-        summary: { avgKcalPct: 0, adherenceDays: 0, totalDays: 0, streakDays: 0 },
+        summary: {
+          avgKcalPct: 0,
+          adherenceDays: 0,
+          totalDays: 0,
+          streakDays: 0,
+          recentActiveDates: [],
+        },
       });
     }
 
@@ -87,13 +93,21 @@ export async function GET(req: Request) {
       cursorIso = shiftIso(cursorIso, -1);
     }
 
+    const recentActiveDates = activePlans.slice(0, 14).map((p) => p.planDate);
+
     // Limit detailed nutrition hydration to the requested window (7 / 14 / 30 active days)
     const windowPlans = activePlans.slice(0, days);
     if (windowPlans.length === 0) {
       return NextResponse.json({
         days,
         history: [],
-        summary: { avgKcalPct: 0, adherenceDays: 0, totalDays: 0, streakDays },
+        summary: {
+          avgKcalPct: 0,
+          adherenceDays: 0,
+          totalDays: 0,
+          streakDays,
+          recentActiveDates,
+        },
       });
     }
 
@@ -175,6 +189,7 @@ export async function GET(req: Request) {
         adherenceDays,
         totalDays: history.length,
         streakDays,
+        recentActiveDates,
       },
     });
   } catch (err) {

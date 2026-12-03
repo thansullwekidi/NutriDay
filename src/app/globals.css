@@ -411,6 +411,145 @@ html.dark .text-white {
   color: #FFFFFF !important;
 }
 
+/* Duolingo-style Streak Celebration Animations */
+@keyframes streak-modal-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes streak-pop {
+  0% {
+    transform: scale(0.4) rotate(-10deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes streak-flicker {
+  0%, 100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.08, 1.12) rotate(2deg);
+  }
+}
+
+@keyframes streak-glow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes streak-spark {
+  0% {
+    transform: translateY(0) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-68px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes streak-count-pop {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.3;
+  }
+  60% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes streak-day-ignite {
+  0% {
+    transform: scale(0.6);
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.65);
+  }
+  60% {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 10px rgba(249, 115, 22, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+  }
+}
+
+.streak-modal-enter {
+  animation: streak-modal-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.streak-pop {
+  animation: streak-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.streak-flicker {
+  animation: streak-flicker 1.8s ease-in-out infinite;
+}
+
+.streak-glow {
+  animation: streak-glow 2.2s ease-in-out infinite;
+}
+
+.streak-spark {
+  animation: streak-spark 1.5s ease-out infinite;
+}
+
+.streak-count-pop {
+  display: inline-block;
+  animation: streak-count-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.streak-day-ignite {
+  animation: streak-day-ignite 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+}
+
+/* Dark mode harmony for Streak Celebration Modal */
+html.dark .from-\[\#FFF7ED\] {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(249, 115, 22, 0.2),
+    rgba(245, 158, 11, 0.08),
+    transparent
+  ) !important;
+}
+
+html.dark .bg-\[\#FFFBEB\]\/60 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+
+html.dark .border-\[\#FDBA74\]\/50,
+html.dark .border-\[\#FDE68A\]\/70 {
+  border-color: rgba(251, 146, 60, 0.32) !important;
+}
+
 ::selection {
   background-color: #10B981;
   color: #FFFFFF;

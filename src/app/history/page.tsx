@@ -116,7 +116,7 @@ export default function HistoryPage() {
               </h1>
               {summary.streakDays > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-3 py-1 text-xs font-bold text-[#C2410C]">
-                  <Flame className="h-3.5 w-3.5 text-[#F97316]" />
+                  <Flame className="streak-flicker h-3.5 w-3.5 fill-[#F97316] text-[#F97316]" />
                   {summary.streakDays} hari beruntun
                 </span>
               )}

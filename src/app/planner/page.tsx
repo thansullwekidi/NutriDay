@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -40,6 +40,7 @@ import { NutritionPanel } from "@/components/planner/NutritionPanel";
 import { SwapModal } from "@/components/planner/SwapModal";
 import { CustomMealModal } from "@/components/planner/CustomMealModal";
 import { QuickGuideModal } from "@/components/planner/QuickGuideModal";
+import { StreakCelebrationModal } from "@/components/planner/StreakCelebrationModal";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { MedicalDisclaimer } from "@/components/MedicalDisclaimer";
 
@@ -189,6 +190,12 @@ function PlannerWorkspace() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [weighInDue, setWeighInDue] = useState(false);
   const [streakDays, setStreakDays] = useState(0);
+  const [streakActiveDates, setStreakActiveDates] = useState<string[]>([]);
+  const [streakModal, setStreakModal] = useState<{ open: boolean; justIgnited: boolean }>({
+    open: false,
+    justIgnited: false,
+  });
+  const prevActivityRef = useRef<{ date: string; active: boolean } | null>(null);
   const [copying, setCopying] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
@@ -263,6 +270,11 @@ function PlannerWorkspace() {
         if (historyRes.ok) {
           const hJson = await historyRes.json();
           setStreakDays(Number(hJson.summary?.streakDays || 0));
+          setStreakActiveDates(
+            Array.isArray(hJson.summary?.recentActiveDates)
+              ? hJson.summary.recentActiveDates
+              : []
+          );
         }
 
         if (mealsRes.ok) {
@@ -403,24 +415,60 @@ function PlannerWorkspace() {
     [items]
   );
 
-  // Sync streak live whenever user checks off a meal or logs/resets water
+  // Sync streak live & trigger Duolingo-style celebration when today's streak ignites!
   const hasActivityOnPlan = consumedCount > 0 || waterMlConsumed > 0;
   useEffect(() => {
     if (isLoading || !user) return;
     const localToday = getLocalTodayIso();
-    if (planDate === localToday && hasActivityOnPlan && streakDays === 0) {
-      setStreakDays(1);
+    const prev = prevActivityRef.current;
+
+    // Detect fresh transition from inactive -> active on TODAY
+    const justCompletedFirstToday =
+      planDate === localToday &&
+      hasActivityOnPlan &&
+      prev !== null &&
+      prev.date === localToday &&
+      !prev.active;
+
+    prevActivityRef.current = { date: planDate, active: hasActivityOnPlan };
+
+    if (justCompletedFirstToday) {
+      const celebratedKey = `nutriday_streak_celebrated_${user.id}_${localToday}`;
+      let alreadyCelebrated = false;
+      try {
+        alreadyCelebrated = localStorage.getItem(celebratedKey) === "1";
+      } catch {}
+
+      const alreadyActiveTodayInDb = streakActiveDates.includes(localToday);
+      const nextStreak = alreadyActiveTodayInDb
+        ? Math.max(1, streakDays)
+        : Math.max(1, streakDays + 1);
+      setStreakDays(nextStreak);
+      setStreakActiveDates((dates) =>
+        dates.includes(localToday) ? dates : [localToday, ...dates]
+      );
+
+      if (!alreadyCelebrated) {
+        try {
+          localStorage.setItem(celebratedKey, "1");
+        } catch {}
+        setStreakModal({ open: true, justIgnited: true });
+      }
     }
+
     const timer = setTimeout(() => {
       fetch(`/api/history?days=14&today=${localToday}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((hJson) => {
           if (hJson && typeof hJson.summary?.streakDays === "number") {
             setStreakDays(hJson.summary.streakDays);
+            if (Array.isArray(hJson.summary?.recentActiveDates)) {
+              setStreakActiveDates(hJson.summary.recentActiveDates);
+            }
           }
         })
         .catch(() => {});
-    }, 500);
+    }, 550);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasActivityOnPlan, planDate, isLoading, user?.id]);
@@ -459,10 +507,15 @@ function PlannerWorkspace() {
                 {firstName ? `, ${firstName}` : ""} · {formatDateIndonesian(planDate)}
               </p>
               {streakDays > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C]">
-                  <Flame className="h-3 w-3 text-[#F97316]" />
+                <button
+                  type="button"
+                  onClick={() => setStreakModal({ open: true, justIgnited: false })}
+                  title="Lihat progres streak harian Anda"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-bold text-[#C2410C] transition hover:scale-105 active:scale-95"
+                >
+                  <Flame className="streak-flicker h-3.5 w-3.5 fill-[#F97316] text-[#F97316]" />
                   {streakDays} hari
-                </span>
+                </button>
               )}
             </div>
             <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#111827]">
@@ -856,6 +909,16 @@ function PlannerWorkspace() {
 
       {/* Plain-Indonesian Quick Guide & Glossary Modal */}
       <QuickGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      {/* Duolingo-Style Daily Streak Celebration Modal */}
+      <StreakCelebrationModal
+        open={streakModal.open}
+        streakDays={streakDays}
+        todayIso={getLocalTodayIso()}
+        activeDates={streakActiveDates}
+        justIgnited={streakModal.justIgnited}
+        onClose={() => setStreakModal({ open: false, justIgnited: false })}
+      />
 
       <MedicalDisclaimer />
     </div>
