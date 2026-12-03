@@ -71,19 +71,19 @@ function formatDateIndonesian(dateStr: string): string {
   }).format(dt);
 }
 
-function getGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 11) return "Selamat Pagi";
-  if (h < 15) return "Selamat Siang";
-  if (h < 18) return "Selamat Sore";
+function getGreeting(hour: number | null): string {
+  if (hour === null) return "Halo";
+  if (hour < 11) return "Selamat Pagi";
+  if (hour < 15) return "Selamat Siang";
+  if (hour < 18) return "Selamat Sore";
   return "Selamat Malam";
 }
 
-function getCurrentMealSlot(includeSnack: boolean): SlotType {
-  const h = new Date().getHours();
-  if (h < 11) return "breakfast";
-  if (h < 15) return "lunch";
-  if (h < 18 && includeSnack) return "snack";
+function getCurrentMealSlot(hour: number | null, includeSnack: boolean): SlotType | null {
+  if (hour === null) return null;
+  if (hour < 11) return "breakfast";
+  if (hour < 15) return "lunch";
+  if (hour < 18 && includeSnack) return "snack";
   return "dinner";
 }
 
@@ -199,8 +199,10 @@ function PlannerWorkspace() {
   const [copying, setCopying] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
+  const [clientHour, setClientHour] = useState<number | null>(null);
 
   useEffect(() => {
+    setClientHour(new Date().getHours());
     try {
       const done = localStorage.getItem(ONBOARDING_DISMISSED_KEY);
       setOnboardingDismissed(done === "1");
@@ -477,7 +479,7 @@ function PlannerWorkspace() {
     ? ["breakfast", "lunch", "dinner", "snack"]
     : ["breakfast", "lunch", "dinner"];
 
-  const currentSlot = getCurrentMealSlot(profile.includeSnack);
+  const currentSlot = getCurrentMealSlot(clientHour, profile.includeSnack);
   const activeModeStyle = MODE_THEME[profile.dietMode] ?? MODE_THEME.healthy;
   const ModeIcon = activeModeStyle.icon;
   const firstName = user?.fullName?.split(" ")[0] || "";
@@ -502,9 +504,10 @@ function PlannerWorkspace() {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-semibold text-[#0F5C43]">
-                {getGreeting()}
-                {firstName ? `, ${firstName}` : ""} · {formatDateIndonesian(planDate)}
+              <p className="text-xs font-semibold text-[#0F5C43]" suppressHydrationWarning>
+                {getGreeting(clientHour)}
+                {firstName ? `, ${firstName}` : ""} ·{" "}
+                {clientHour !== null ? formatDateIndonesian(planDate) : ""}
               </p>
               {streakDays > 0 && (
                 <button
@@ -533,7 +536,10 @@ function PlannerWorkspace() {
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="px-2.5 text-xs font-semibold tabular-nums text-[#111827]">
+              <span
+                className="px-2.5 text-xs font-semibold tabular-nums text-[#111827]"
+                suppressHydrationWarning
+              >
                 {planDate}
               </span>
               <button
@@ -779,7 +785,7 @@ function PlannerWorkspace() {
                             className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${theme.iconBg} ${theme.iconText} hover:opacity-90`}
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            Cepat
+                            Tulis
                           </button>
                         </div>
                       )}
@@ -795,7 +801,7 @@ function PlannerWorkspace() {
                           className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${theme.iconBg} ${theme.iconText} hover:opacity-90`}
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          Catat Cepat / Sendiri
+                          Tulis Makanan Sendiri
                         </button>
                         <button
                           type="button"
