@@ -31,6 +31,7 @@ import {
   type MacroTotals,
   type SlotType,
 } from "@/lib/nutrition";
+import { UserAvatar } from "@/components/UserAvatar";
 
 interface IngredientItem {
   id: string;
@@ -76,6 +77,7 @@ interface AdminOverviewData {
     id: string;
     email: string;
     fullName: string;
+    avatarUrl?: string | null;
     role: "user" | "admin";
     emailVerifiedAt: string | null;
     authMethod: string;
@@ -798,20 +800,30 @@ export default function AdminControlCenterPage() {
                 {filteredUsers.map((u) => (
                   <tr key={u.id} className="align-top">
                     <td className="py-3.5 pr-3">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-[#111827]">{u.fullName}</p>
-                        {u.role === "admin" && (
-                          <span className="rounded-full bg-[#0F5C43] px-2 py-0.5 text-[10px] font-bold text-white">
-                            ADMIN
-                          </span>
-                        )}
-                        {u.isCurrentAdmin && (
-                          <span className="rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-semibold text-[#0369A1]">
-                            Anda
-                          </span>
-                        )}
+                      <div className="flex items-start gap-2.5">
+                        <UserAvatar
+                          name={u.fullName}
+                          avatarUrl={u.avatarUrl}
+                          size="md"
+                          className="mt-0.5 ring-1 ring-[#DDE6DF]"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-semibold text-[#111827]">{u.fullName}</p>
+                            {u.role === "admin" && (
+                              <span className="rounded-full bg-[#0F5C43] px-2 py-0.5 text-[10px] font-bold text-white">
+                                ADMIN
+                              </span>
+                            )}
+                            {u.isCurrentAdmin && (
+                              <span className="rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                                Anda
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#52606D]">{u.email}</p>
+                        </div>
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-[#52606D]">{u.email}</p>
                     </td>
                     <td className="py-3.5 pr-3">
                       {u.emailVerifiedAt ? (

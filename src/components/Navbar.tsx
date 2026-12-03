@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { usePlannerStore } from "@/store/planner-store";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { UserAvatar } from "@/components/UserAvatar";
 
 const NAV_ITEMS = [
   { href: "/planner", label: "Menu Hari Ini", icon: CalendarDays },
@@ -111,9 +112,11 @@ export function Navbar() {
                 href="/profile"
                 className="flex items-center gap-2 rounded-full border border-[#DDE6DF] bg-[#F6FAF7] py-1 pl-1.5 pr-3.5 text-xs font-semibold text-[#111827] transition hover:border-[#10B981] hover:bg-white"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#10B981] to-[#0F5C43] text-[11px] font-bold text-white">
-                  {user.fullName.charAt(0).toUpperCase()}
-                </span>
+                <UserAvatar
+                  name={user.fullName}
+                  avatarUrl={user.avatarUrl}
+                  size="sm"
+                />
                 <span className="max-w-[105px] truncate">{user.fullName}</span>
               </Link>
             ) : (
@@ -175,7 +178,16 @@ export function Navbar() {
                       <span
                         className={`rounded-lg p-1 ${active ? "bg-[#ECFDF5]" : ""}`}
                       >
-                        <Icon className="h-4 w-4" strokeWidth={active ? 2.3 : 1.8} />
+                        {item.href === "/profile" && user.avatarUrl ? (
+                          <UserAvatar
+                            name={user.fullName}
+                            avatarUrl={user.avatarUrl}
+                            size="xs"
+                            className={active ? "ring-2 ring-[#0F5C43]" : "ring-1 ring-[#CBD5E1]"}
+                          />
+                        ) : (
+                          <Icon className="h-4 w-4" strokeWidth={active ? 2.3 : 1.8} />
+                        )}
                       </span>
                       <span className="truncate">{item.label}</span>
                     </Link>

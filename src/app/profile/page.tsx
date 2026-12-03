@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Save, Shield, ShieldCheck, CheckCircle2, AlertTriangle, Trophy, LogOut } from "lucide-react";
 import { usePlannerStore } from "@/store/planner-store";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   ACTIVITY_FACTORS,
   ACTIVITY_LABELS,
@@ -31,6 +32,7 @@ export default function ProfilePage() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<"user" | "admin">("user");
   const [gender, setGender] = useState<Gender>("male");
   const [age, setAge] = useState(26);
@@ -51,6 +53,7 @@ export default function ProfilePage() {
         if (json?.user) {
           setFullName(json.user.fullName || "");
           setEmail(json.user.email || "");
+          setAvatarUrl(json.user.avatarUrl ?? null);
           setUserRole(json.user.role === "admin" ? "admin" : "user");
         }
         if (json?.profile) {
@@ -187,11 +190,26 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 pb-24 sm:px-6 md:pb-12">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-[#18181B]">
-            Profil &amp; Target Nutrisi
-          </h1>
-          <p className="mt-0.5 text-xs text-[#62646A]">{email}</p>
+        <div className="flex items-center gap-3.5">
+          <UserAvatar
+            name={fullName || email || "Pengguna"}
+            avatarUrl={avatarUrl}
+            size="lg"
+            className="ring-2 ring-[#DDE6DF] shadow-xs"
+          />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-[#18181B]">
+              Profil &amp; Target Nutrisi
+            </h1>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <p className="truncate text-xs text-[#62646A]">{email}</p>
+              {avatarUrl && avatarUrl.includes("googleusercontent.com") && (
+                <span className="inline-flex items-center rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#0F5C43]">
+                  Foto akun Google
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

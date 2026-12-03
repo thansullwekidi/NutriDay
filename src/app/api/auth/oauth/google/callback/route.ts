@@ -137,6 +137,22 @@ export async function GET(req: Request) {
       return NextResponse.redirect(new URL("/login?oauthError=user_failed", appUrl));
     }
 
+    // Always sync latest Google profile photo for new, linked, and returning Google users
+    const googlePicture =
+      typeof googleUser.picture === "string" && googleUser.picture.trim().startsWith("https://")
+        ? googleUser.picture.trim()
+        : null;
+    if (googlePicture && targetUser.avatarUrl !== googlePicture) {
+      const [updated] = await db
+        .update(users)
+        .set({ avatarUrl: googlePicture, updatedAt: new Date() })
+        .where(eq(users.id, targetUser.id))
+        .returning();
+      if (updated) {
+        targetUser = updated;
+      }
+    }
+
     await createSessionAndSetCookies(targetUser);
     const safeNext =
       nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("://")
