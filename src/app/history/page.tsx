@@ -51,8 +51,12 @@ export default function HistoryPage() {
   useEffect(() => {
     let mounted = true;
     setLoading(true);
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
     Promise.all([
-      fetch(`/api/history?days=${days}`, { cache: "no-store" }).then((r) =>
+      fetch(`/api/history?days=${days}&today=${localToday}`, { cache: "no-store" }).then((r) =>
         r.ok ? r.json() : null
       ),
       fetch("/api/auth/me", { cache: "no-store" }).then((r) =>

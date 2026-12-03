@@ -45,6 +45,14 @@ import { MedicalDisclaimer } from "@/components/MedicalDisclaimer";
 
 const ONBOARDING_DISMISSED_KEY = "nutriday_onboarding_done";
 
+function getLocalTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function shiftIsoDate(dateStr: string, deltaDays: number): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
@@ -239,11 +247,12 @@ function PlannerWorkspace() {
         };
         setProfile(activeProfile, false);
 
+        const localToday = getLocalTodayIso();
         const [mealsRes, planRes, weightsRes, historyRes] = await Promise.all([
           fetch("/api/meals", { cache: "no-store" }),
           fetch(`/api/plans/${targetDate}`, { cache: "no-store" }),
           fetch("/api/weights", { cache: "no-store" }),
-          fetch("/api/history?days=14", { cache: "no-store" }),
+          fetch(`/api/history?days=14&today=${localToday}`, { cache: "no-store" }),
         ]);
 
         if (weightsRes.ok) {
@@ -393,6 +402,28 @@ function PlannerWorkspace() {
     () => items.filter((i) => i.isConsumed).length,
     [items]
   );
+
+  // Sync streak live whenever user checks off a meal or logs/resets water
+  const hasActivityOnPlan = consumedCount > 0 || waterMlConsumed > 0;
+  useEffect(() => {
+    if (isLoading || !user) return;
+    const localToday = getLocalTodayIso();
+    if (planDate === localToday && hasActivityOnPlan && streakDays === 0) {
+      setStreakDays(1);
+    }
+    const timer = setTimeout(() => {
+      fetch(`/api/history?days=14&today=${localToday}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((hJson) => {
+          if (hJson && typeof hJson.summary?.streakDays === "number") {
+            setStreakDays(hJson.summary.streakDays);
+          }
+        })
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasActivityOnPlan, planDate, isLoading, user?.id]);
 
   const activeSlots: SlotType[] = profile.includeSnack
     ? ["breakfast", "lunch", "dinner", "snack"]
