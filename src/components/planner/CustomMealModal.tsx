@@ -66,7 +66,7 @@ export function CustomMealModal({
   onCustomMealChanged,
   onClose,
 }: CustomMealModalProps) {
-  const [modeTab, setModeTab] = useState<"quick" | "history" | "manual">("quick");
+  const [modeTab, setModeTab] = useState<"manual" | "history" | "quick">("manual");
   const [slotType, setSlotType] = useState<SlotType>(defaultSlot);
   const [savedMeals, setSavedMeals] = useState<SavedCustomMeal[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
@@ -107,6 +107,7 @@ export function CustomMealModal({
 
   useEffect(() => {
     if (open) {
+      setModeTab("manual");
       setSlotType(defaultSlot);
       setError(null);
       setSavingKey(null);
@@ -267,7 +268,7 @@ export function CustomMealModal({
 
         <h2 className="text-lg font-bold text-[#111827]">Catat Makanan</h2>
         <p className="mt-0.5 text-xs text-[#64748B]">
-          Pilih cepat 1-klik, kelola makanan custom Anda, atau tulis baru.
+          Tulis makanan sendiri, kelola riwayat custom Anda, atau pilih cepat 1-klik.
         </p>
 
         {/* Slot selector pills */}
@@ -291,9 +292,9 @@ export function CustomMealModal({
         {/* Mode Tabs */}
         <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#F1F5F3] p-1">
           {[
-            { id: "quick" as const, label: "Cepat", icon: Zap },
-            { id: "history" as const, label: `Riwayat (${savedMeals.length})`, icon: History },
             { id: "manual" as const, label: "Tulis", icon: PenLine },
+            { id: "history" as const, label: `Riwayat (${savedMeals.length})`, icon: History },
+            { id: "quick" as const, label: "Cepat", icon: Zap },
           ].map((t) => {
             const Icon = t.icon;
             const active = modeTab === t.id;
